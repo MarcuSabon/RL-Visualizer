@@ -1,91 +1,116 @@
 package fr.polytech.mnia;
 
-import java.util.*;
+import java.util.HashMap;
+import java.util.List;
+import java.util.ArrayList;
+import java.util.Random;
 
+/*
+ * Cette classe illustre l'exécution de SimpleRL.mch
+ */
 public class SimpleRunner extends Runner {
-    private static final double EPSILON = 0.2; // Taux d'exploration
-    private static final double ALPHA = 0.1; // Taux d'apprentissage
-    private static final double GAMMA = 0.9; // Facteur d'actualisation
-    private static final int ITERATIONS = 100; // Nombre d'itérations
-    
-    private Map<String, Double> values;
-    private Map<String, Integer> counts;
+    /*
+     * Le constructeur lance ProB sur la machine SimpleRL.mch
+     * et initialise la machine
+     */
+
+    private static final double epsilon = 0.15;
+    private static final double alpha = 0.1;
+    private static final double gamma = 0.9;
+    private static final int iterations = 100;
+
+    private HashMap<String, Integer> counter_films;
+    private HashMap<String, Double> ratio_films;
 
     public SimpleRunner() throws Exception {
         super("/Simple/SimpleRL.mch");
         this.initialise();
-        
-        values = new HashMap<>();
-        counts = new HashMap<>();
-        
-        for (String film : Arrays.asList("A", "B", "C")) {
-            values.put(film, 0.0); // Valeurs initiales
-            counts.put(film, 0); // Compteurs d'occurrences
+
+        String[] films = { "A", "B", "C" };
+        counter_films = new HashMap<>();
+        ratio_films = new HashMap<>();
+        // On initialise les tableaux
+        for (String film : films) {
+            counter_films.put(film, 0); // -> dictionnaire pour compter les films obtenus
+            ratio_films.put(film, 0.0); // -> dictionnaire pour calculer le ratio des films
         }
     }
 
-    public void runEpsilonGreedy() throws Exception {
-        for (int i = 1; i <= ITERATIONS; i++) {
-            // Choix du film selon la politique epsilon-greedy
-            String film = chooseAction();
-            
-            // Mise à jour du compteur
-            counts.put(film, counts.get(film) + 1);
-            
-            // Récupération de la récompense
-            double reward = getReward(film);
-            
-            // Mise à jour de la valeur estimée
-            values.put(film, values.get(film) + ALPHA * (reward + GAMMA * 0 - values.get(film)));
-            
-            // Affichage des résultats de l'itération
-            System.out.printf("Itération %d: Film choisi = %s, Récompense = %.1f, Valeurs = %s\n", 
-                              i, film, reward, values);
+    public void epsilonGreedy() throws Exception {
+        System.out.println("<========  EPSILON GREEDY  ========>\n");
+        for (int i = 0; i < iterations; i++) {
+            String film = chooseFilm();
+
+            // -> mettre a jour les tableaux de conteurs et de ratio
+            counter_films.put(film, counter_films.get(film) + 1);
+            // on check si c'est une recompense
+            int reward = getReward(film);
+            // on met a jour le ratio
+            ratio_films.put(film, ratio_films.get(film) + alpha * (reward + gamma * 0 - ratio_films.get(film)));
+            System.out.printf("Iteration n°%d : Choosen film : %s\n", i,film);
         }
-        printFinalResults();
+        System.out.println("\n\nResults :");
+        System.out.printf("\n\n-----------------------------------\n"
+                        + "|  Films  |   Ratio    |  Counts  |\n"
+                        + "-----------------------------------\n");
+        for(String film : ratio_films.keySet()){
+            System.out.printf( "|    %s    |   %.3f    |    %d    |\n"
+             +                 "-----------------------------------\n", film, ratio_films.get(film), counter_films.get(film));
+        }
+                       
     }
 
-    private String chooseAction() {
-        if (Math.random() < EPSILON) {
-            // Exploration : choisir un film aléatoire
-            List<String> films = new ArrayList<>(values.keySet());
+    public String chooseFilm() {
+        List<String> films = new ArrayList<>(ratio_films.keySet());
+        if (Math.random() < epsilon) {
             return films.get(new Random().nextInt(films.size()));
-        } else {
-            // Exploitation : choisir le film avec la plus grande valeur estimée
-            return values.entrySet().stream().max(Map.Entry.comparingByValue()).get().getKey();
         }
+
+        String bestFilm = films.get(0);
+        for (String film : films) {
+            if (ratio_films.get(film) > ratio_films.get(bestFilm)) {
+                bestFilm = film;
+            }
+        }
+        return bestFilm;
     }
 
-    private double getReward(String film) throws Exception {
-        this.state = state.perform("choose", "film = " + film).explore();
+    public int getReward(String film) {
         if (film.equals("A") || film.equals("B")) {
-            return 1.0; // L'utilisateur aime ces films
+            return 1;
         } else {
-            return 0.0; // L'utilisateur n'aime pas C
+            return 0;
         }
     }
 
-    private void printFinalResults() {
-        System.out.println("\n===== Résultats finaux =====");
-        for (String film : values.keySet()) {
-            System.out.printf("Film: %s | Valeur estimée: %.4f | Nombre de choix: %d\n", 
-                              film, values.get(film), counts.get(film));
-        }
-    }
-
+    /*
+     * La méthode execSequence donne un exemple d'interaction avec l'animateur étape
+     * par étape. A chaque étape on affiche l'état et les transitions
+     * déclenchables dans cet état.
+     */
     public void execSequence() throws Exception {
-        // System.out.println("\nDébut de la séquence de tests...");
-        // for (String film : Arrays.asList("A", "B", "C", "A", "B", "C", "A")) {
-        //     state = state.perform("choose", "film = " + film).explore();
-        //     System.out.println("\nL'utilisateur a choisi le film : " + film);
-        //     System.out.println("État actuel du système :");
-        //     animator.printState(state);
-        //     System.out.println("Actions possibles après ce choix :");
-        //     animator.printActions(state.getOutTransitions());
-        // }
-        runEpsilonGreedy();
-        
-        System.out.println("\nSimulation terminée. Voici la transition observée :");
+        // Here we start the animation
+
+        epsilonGreedy();
+
+        this.state = state.perform("choose", "film = A").explore();
+        animator.printState(state);
+        animator.printActions(state.getOutTransitions());
+
+        state = state.perform("choose", "film = B").explore();
+        animator.printState(state);
+        animator.printActions(state.getOutTransitions());
+
+        state = state.perform("choose", "film = C").explore();
+        animator.printState(state);
+        animator.printActions(state.getOutTransitions());
+
+        state = state.perform("choose", "film = A").explore();
+        animator.printState(state);
+        animator.printActions(state.getOutTransitions());
+
+        // ici on explore la transition à l'indice 2
         this.showTransition(state.getOutTransitions().get(2));
     }
+
 }
