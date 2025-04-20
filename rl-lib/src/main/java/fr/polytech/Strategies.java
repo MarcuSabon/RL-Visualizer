@@ -6,14 +6,15 @@ class EpsilonGreedyStrategy implements BanditStrategy {
     private final Map<String, Double> values = new HashMap<>();
     private final Map<String, Integer> counts = new HashMap<>();
     private final List<String> films;
-    private final double epsilon, alpha, gamma;
+    private final double alpha, gamma, epsilon;
     private final Random random = new Random();
+    private int iteration = 0;
 
-    public EpsilonGreedyStrategy(List<String> films, double epsilon, double alpha, double gamma) {
+    public EpsilonGreedyStrategy(List<String> films, double alpha, double epsilon, double gamma) {
         this.films = films;
-        this.epsilon = epsilon;
         this.alpha = alpha;
         this.gamma = gamma;
+        this.epsilon = epsilon;
         for (String film : films) {
             values.put(film, 0.0);
             counts.put(film, 0);
@@ -22,31 +23,44 @@ class EpsilonGreedyStrategy implements BanditStrategy {
 
     @Override
     public String selectFilm() {
+        iteration++;
         if (random.nextDouble() < epsilon) {
             return films.get(random.nextInt(films.size()));
         }
-        return Collections.max(films, Comparator.comparing(values::get));
+        String bestFilm = null;
+        double bestValue = -1000000;
+        for (String film : films) {
+            if (values.get(film) > bestValue) {
+                bestValue = values.get(film);
+                bestFilm = film;
+            }
+        }
+        return bestFilm;
     }
 
     @Override
     public void update(String film, int reward) {
-        double oldValue = values.get(film);
-        double newValue = oldValue + alpha * (reward - oldValue);
-        values.put(film, newValue);
         counts.put(film, counts.get(film) + 1);
+        double oldValue = values.get(film);
+        double newValue = oldValue + alpha * (reward + gamma * 0 - oldValue);
+        values.put(film, newValue);
+
+        // System.out.printf("Iteration %d: Action = %s, Reward = %d, Values = %s\n",
+        //         iteration, film, reward, values);
     }
 
     @Override
     public String getName() {
         return "Epsilon-Greedy";
     }
-}
+}       
 
 class UCBStrategy implements BanditStrategy {
     private final Map<String, Double> values = new HashMap<>();
     private final Map<String, Integer> counts = new HashMap<>();
     private final List<String> films;
     private int totalCount = 0;
+    private int iteration = 0;
 
     public UCBStrategy(List<String> films) {
         this.films = films;
@@ -58,16 +72,27 @@ class UCBStrategy implements BanditStrategy {
 
     @Override
     public String selectFilm() {
+        iteration++;
         totalCount++;
+
         for (String film : films) {
             if (counts.get(film) == 0) return film;
         }
+
         double logTotal = Math.log(totalCount);
-        return Collections.max(films, Comparator.comparing(f -> {
-            double mean = values.get(f);
-            int count = counts.get(f);
-            return mean + Math.sqrt(2 * logTotal / count);
-        }));
+        String bestFilm = null;
+        double bestScore = -1000000;
+
+        for (String film : films) {
+            double mean = values.get(film);
+            int count = counts.get(film);
+            double score = mean + Math.sqrt(2 * logTotal / count);
+            if (score > bestScore) {
+                bestScore = score;
+                bestFilm = film;
+            }
+        }
+        return bestFilm;
     }
 
     @Override
@@ -77,6 +102,9 @@ class UCBStrategy implements BanditStrategy {
         double newValue = (value * count + reward) / (count + 1);
         values.put(film, newValue);
         counts.put(film, count + 1);
+
+        // System.out.printf("Iteration %d: Action = %s, Reward = %d, Values = %s\n",
+        //         iteration, film, reward, values);
     }
 
     @Override
@@ -93,6 +121,7 @@ class GradientBanditStrategy implements BanditStrategy {
     private final Random random = new Random();
     private double avgReward = 0;
     private int totalCount = 0;
+    private int iteration = 0;
 
     public GradientBanditStrategy(List<String> films, double alpha) {
         this.films = films;
@@ -105,6 +134,7 @@ class GradientBanditStrategy implements BanditStrategy {
 
     @Override
     public String selectFilm() {
+        iteration++;
         updateProbabilities();
         double r = random.nextDouble();
         double cumulative = 0;
@@ -112,7 +142,7 @@ class GradientBanditStrategy implements BanditStrategy {
             cumulative += probabilities.get(film);
             if (r < cumulative) return film;
         }
-        return films.get(films.size() - 1); // fallback
+        return films.get(films.size() - 1);
     }
 
     @Override
@@ -120,16 +150,23 @@ class GradientBanditStrategy implements BanditStrategy {
         totalCount++;
         avgReward += (reward - avgReward) / totalCount;
         updateProbabilities();
+
         for (String a : films) {
             double p = probabilities.get(a);
             double h = preferences.get(a);
             double grad = (a.equals(film) ? 1 : 0) - p;
             preferences.put(a, h + alpha * (reward - avgReward) * grad);
         }
+
+        // System.out.printf("Iteration %d: Action = %s, Reward = %d, Preferences = %s, Probabilities = %s\n",
+        //         iteration, film, reward, preferences, probabilities);
     }
 
     private void updateProbabilities() {
-        double sumExp = films.stream().mapToDouble(f -> Math.exp(preferences.get(f))).sum();
+        double sumExp = 0;
+        for (String film : films) {
+            sumExp += Math.exp(preferences.get(film));
+        }
         for (String film : films) {
             double prob = Math.exp(preferences.get(film)) / sumExp;
             probabilities.put(film, prob);
@@ -154,69 +191,7 @@ class GradientBanditStrategy implements BanditStrategy {
 
 
 
-
-
-
-
-// class EpsilonGreedyStrategyConverge implements BanditStrategy {
-//     private final Map<String, Double> values = new HashMap<>();
-//     private final Map<String, Integer> counts = new HashMap<>();
-//     private final List<String> films;
-//     private final double epsilon, alpha, gamma;
-//     private final Random random = new Random();
-//     private double lastStdDev = Double.MAX_VALUE;
- 
-
-//     public EpsilonGreedyStrategyConverge(List<String> films, double epsilon, double alpha, double gamma) {
-//         this.films = films;
-//         this.epsilon = epsilon;
-//         this.alpha = alpha;
-//         this.gamma = gamma;
-//         for (String film : films) {
-//             values.put(film, 0.0);
-//             counts.put(film, 0);
-//         }
-//     }
-
-//     @Override
-//     public String selectFilm() {
-//         if (random.nextDouble() < epsilon) {
-//             return films.get(random.nextInt(films.size()));
-//         }
-//         return Collections.max(films, Comparator.comparing(values::get));
-        
-//     }
-
-//     @Override
-//     public void update(String film, int reward) {
-//         double oldValue = values.get(film);
-//         double newValue = oldValue + alpha * (reward - oldValue);
-//         values.put(film, newValue);
-//         counts.put(film, counts.get(film) + 1);
-
-//         lastStdDev = computeStdDev(values.values());
-//         if (lastStdDev < 0.01) {
-//             converged = true;
-//         }
-//     }
-    
-//     private double computeStdDev(Collection<Double> vals) {
-//         double avg = vals.stream().mapToDouble(v -> v).average().orElse(0);
-//         double var = vals.stream().mapToDouble(v -> Math.pow(v - avg, 2)).average().orElse(0);
-//         return Math.sqrt(var);
-//     }
-
-//     @Override
-//     public String getName() {
-//         return "Epsilon-Greedy";
-//     }
-// }
-
-
-
-
-
-class EpsilonGreedyConvergenceDemo implements BanditStrategy {
+class EpsilonGreedyConvergence implements BanditStrategy {
     private final Map<String, Double> values = new HashMap<>();
     private final Map<String, Integer> counts = new HashMap<>();
     private final List<String> films;
@@ -229,7 +204,7 @@ class EpsilonGreedyConvergenceDemo implements BanditStrategy {
     private boolean converged = false;
     private int iteration = 0;
 
-    public EpsilonGreedyConvergenceDemo(List<String> films, double alpha, double gamma, double epsilon, int maxIterations, double convergenceThreshold) {
+    public EpsilonGreedyConvergence(List<String> films, double alpha, double gamma, double epsilon, int maxIterations, double convergenceThreshold) {
         this.films = films;
         this.alpha = alpha;
         this.gamma = gamma;
@@ -266,8 +241,8 @@ class EpsilonGreedyConvergenceDemo implements BanditStrategy {
         values.put(film, newValue);
         counts.put(film, counts.get(film) + 1);
 
-        System.out.printf("Iteration %d: Action = %s, Reward = %d, Values = %s\n",
-                iteration, film, reward, values);
+        // System.out.printf("Iteration %d: Action = %s, Reward = %d, Values = %s\n",
+        //         iteration, film, reward, values);
 
         if (Math.abs(newValue - oldValue) < convergenceThreshold) {
             System.out.printf("Convergence reached at iteration %d.\n", iteration);
@@ -278,18 +253,6 @@ class EpsilonGreedyConvergenceDemo implements BanditStrategy {
     @Override
     public String getName() {
         return "Epsilon-Greedy-Convergence";
-    }
-
-    public void printFinalResults() {
-        System.out.println("\nFinal Values:");
-        for (Map.Entry<String, Double> entry : values.entrySet()) {
-            System.out.printf("%s: %.4f\n", entry.getKey(), entry.getValue());
-        }
-
-        System.out.println("\nNumber of times each movie was recommended:");
-        for (Map.Entry<String, Integer> entry : counts.entrySet()) {
-            System.out.printf("%s: %d\n", entry.getKey(), entry.getValue());
-        }
     }
 
     public boolean hasConverged() {
@@ -305,129 +268,160 @@ class EpsilonGreedyConvergenceDemo implements BanditStrategy {
 
 
 
-// class UCBStrategyConverge extends UCBStrategy {
-//     private final Map<String, Double> values = new HashMap<>();
-//     private final Map<String, Integer> counts = new HashMap<>();
-//     private final List<String> films;
-//     private int totalCount = 0;
-//     private double lastStdDev = Double.MAX_VALUE;
+class UCBStrategyConvergence implements BanditStrategy {
+    private final Map<String, Double> values = new HashMap<>();
+    private final Map<String, Integer> counts = new HashMap<>();
+    private final List<String> films;
+    private final int maxIterations;
+    private final double convergence;
+    private int totalCount = 0;
+    private int iteration = 0;
+    private boolean converged = false;
 
-//     public UCBStrategyConverge(List<String> films) {
-//         this.films = films;
-//         for (String film : films) {
-//             values.put(film, 0.0);
-//             counts.put(film, 0);
-//         }
-//     }
+    public UCBStrategyConvergence(List<String> films, int maxIterations, double convergence) {
+        this.films = films;
+        this.maxIterations = maxIterations;
+        this.convergence = convergence;
+        for (String film : films) {
+            values.put(film, 0.0);
+            counts.put(film, 0);
+        }
+    }
 
-//     @Override
-//     public String selectFilm() {
-//         if (hasConverged()) return null;
-//         totalCount++;
-//         for (String film : films) {
-//             if (counts.get(film) == 0) return film;
-//         }
-//         double logTotal = Math.log(totalCount);
-//         return Collections.max(films, Comparator.comparing(f -> {
-//             double mean = values.get(f);
-//             int count = counts.get(f);
-//             return mean + Math.sqrt(2 * logTotal / count);
-//         }));
-//     }
+    @Override
+    public String selectFilm() {
+        if (converged || iteration >= maxIterations) {
+            System.out.println("Converged or max iterations reached, no more selections possible.");
+            return null;
+        }
+        iteration++;
+        totalCount++;
 
-//     @Override
-//     public void update(String film, int reward) {
-//         int count = counts.get(film);
-//         double value = values.get(film);
-//         double newValue = (value * count + reward) / (count + 1);
-//         values.put(film, newValue);
-//         counts.put(film, count + 1);
-//         lastStdDev = computeStdDev(values.values());
-//     }
+        for (String film : films) {
+            if (counts.get(film) == 0) return film;
+        }
 
-//     private boolean hasConverged() {
-//         return lastStdDev < 0.01;
-//     }
+        double logTotal = Math.log(totalCount);
+        String bestFilm = null;
+        double bestScore = -1000;
 
-//     private double computeStdDev(Collection<Double> vals) {
-//         double avg = vals.stream().mapToDouble(v -> v).average().orElse(0);
-//         double var = vals.stream().mapToDouble(v -> Math.pow(v - avg, 2)).average().orElse(0);
-//         return Math.sqrt(var);
-//     }
+        for (String film : films) {
+            double mean = values.get(film);
+            int count = counts.get(film);
+            double score = mean + Math.sqrt(2 * logTotal / count);
+            if (score > bestScore) {
+                bestScore = score;
+                bestFilm = film;
+            }
+        }
+        return bestFilm;
+    }
 
-//     @Override
-//     public String getName() {
-//         return "UCB";
-//     }
-// }
+    @Override
+    public void update(String film, int reward) {
+        int count = counts.get(film);
+        double oldValue = values.get(film);
+        double newValue = (oldValue * count + reward) / (count + 1);
+        values.put(film, newValue);
+        counts.put(film, count + 1);
 
-// class GradientBanditStrategyConverge implements BanditStrategy {
-//     private final Map<String, Double> preferences = new HashMap<>();
-//     private final Map<String, Double> probabilities = new HashMap<>();
-//     private final List<String> films;
-//     private final double alpha;
-//     private final Random random = new Random();
-//     private double avgReward = 0;
-//     private int totalCount = 0;
-//     private double lastStdDev = Double.MAX_VALUE;
+        if (Math.abs(newValue - oldValue) < convergence) {
+            System.out.printf("Convergence reached at iteration %d.\n", iteration);
+            converged = true;
+        }
 
-//     public GradientBanditStrategyConverge(List<String> films, double alpha) {
-//         this.films = films;
-//         this.alpha = alpha;
-//         for (String film : films) {
-//             preferences.put(film, 0.0);
-//             probabilities.put(film, 1.0 / films.size());
-//         }
-//     }
+        // System.out.printf("Iteration %d: Action = %s, Reward = %d, Values = %s\n",
+        //         iteration, film, reward, values);
+    }
 
-//     @Override
-//     public String selectFilm() {
-//         if (hasConverged()) return null;
-//         updateProbabilities();
-//         double r = random.nextDouble();
-//         double cumulative = 0;
-//         for (String film : films) {
-//             cumulative += probabilities.get(film);
-//             if (r < cumulative) return film;
-//         }
-//         return films.get(films.size() - 1);
-//     }
+    @Override
+    public String getName() {
+        return "UCB-Convergence";
+    }
+}
 
-//     @Override
-//     public void update(String film, int reward) {
-//         totalCount++;
-//         avgReward += (reward - avgReward) / totalCount;
-//         updateProbabilities();
-//         for (String a : films) {
-//             double p = probabilities.get(a);
-//             double h = preferences.get(a);
-//             double grad = (a.equals(film) ? 1 : 0) - p;
-//             preferences.put(a, h + alpha * (reward - avgReward) * grad);
-//         }
-//         lastStdDev = computeStdDev(probabilities.values());
-//     }
+class GradientBanditStrategyConvergence implements BanditStrategy {
+    private final Map<String, Double> preferences = new HashMap<>();
+    private final Map<String, Double> probabilities = new HashMap<>();
+    private final List<String> films;
+    private final double alpha;
+    private final int maxIterations;
+    private final double convergence;
+    private final Random random = new Random();
+    private double avgReward = 0;
+    private int totalCount = 0;
+    private int iteration = 0;
+    private boolean converged = false;
 
-//     private void updateProbabilities() {
-//         double sumExp = films.stream().mapToDouble(f -> Math.exp(preferences.get(f))).sum();
-//         for (String film : films) {
-//             double prob = Math.exp(preferences.get(film)) / sumExp;
-//             probabilities.put(film, prob);
-//         }
-//     }
+    public GradientBanditStrategyConvergence(List<String> films, double alpha, int maxIterations, double convergence) {
+        this.films = films;
+        this.alpha = alpha;
+        this.maxIterations = maxIterations;
+        this.convergence = convergence;
+        for (String film : films) {
+            preferences.put(film, 0.0);
+            probabilities.put(film, 1.0 / films.size());
+        }
+    }
 
-//     private boolean hasConverged() {
-//         return lastStdDev < 0.01;
-//     }
+    @Override
+    public String selectFilm() {
+        if (converged || iteration >= maxIterations) {
+            System.out.println("Converged or max iterations reached, no more selections possible.");
+            return null;
+        }
+        iteration++;
+        updateProbabilities();
 
-//     private double computeStdDev(Collection<Double> vals) {
-//         double avg = vals.stream().mapToDouble(v -> v).average().orElse(0);
-//         double var = vals.stream().mapToDouble(v -> Math.pow(v - avg, 2)).average().orElse(0);
-//         return Math.sqrt(var);
-//     }
+        double r = random.nextDouble();
+        double cumulative = 0;
+        for (String film : films) {
+            cumulative += probabilities.get(film);
+            if (r < cumulative) return film;
+        }
+        return films.get(films.size() - 1);
+    }
 
-//     @Override
-//     public String getName() {
-//         return "Gradient Bandit";
-//     }
-// }        
+    @Override
+    public void update(String film, int reward) {
+        totalCount++;
+        avgReward += (reward - avgReward) / totalCount;
+        updateProbabilities();
+
+        double maxChange = 0;
+        for (String a : films) {
+            double p = probabilities.get(a);
+            double h = preferences.get(a);
+            double grad = (a.equals(film) ? 1 : 0) - p;
+            double newH = h + alpha * (reward - avgReward) * grad;
+            maxChange = Math.max(maxChange, Math.abs(newH - h));
+            preferences.put(a, newH);
+        }
+
+        if (maxChange < convergence) {
+            System.out.printf("Convergence reached at iteration %d.\n", iteration);
+            converged = true;
+        }
+
+        // System.out.printf("Iteration %d: Action = %s, Reward = %d, Preferences = %s, Probabilities = %s\n",
+        //         iteration, film, reward, preferences, probabilities);
+    }
+
+    private void updateProbabilities() {
+        double sumExp = 0;
+        for (String film : films) {
+            sumExp += Math.exp(preferences.get(film));
+        }
+        for (String film : films) {
+            double prob = Math.exp(preferences.get(film)) / sumExp;
+            probabilities.put(film, prob);
+        }
+    }
+
+    @Override
+    public String getName() {
+        return "Gradient Bandit-Convergence";
+    }
+}
+        
 

@@ -5,6 +5,8 @@ import java.util.*;
 public class SimpleRunner extends Runner {
 
     private static final int ITERATIONS = 10000;
+    private static final double convergence_point = 1e-3;
+    private static final double alpha = 0.1;
     private final List<String> films = Arrays.asList("A", "B", "C");
 
     public SimpleRunner() throws Exception {
@@ -14,14 +16,12 @@ public class SimpleRunner extends Runner {
 
     public void runComparaison() throws Exception {
         List<BanditStrategy> strategies = List.of(
-            new EpsilonGreedyStrategy(films, 0.15, 0.1, 0.9),
+            new EpsilonGreedyStrategy(films, alpha, 0.15, 0.9),
             new UCBStrategy(films),
-            new GradientBanditStrategy(films, 0.1),
-            new EpsilonGreedyConvergenceDemo(films, 0.1, 0.9, 0.15, 1000, 1e-3)
-            //new EpsilonGreedyStrategyConverge(films, 0.15, 0.1, 0.9),
-            
-            // new UCBStrategyConverge(films),
-            // new GradientBanditStrategyConverge(films, 0.1)
+            new GradientBanditStrategy(films, alpha),
+            new EpsilonGreedyConvergence(films, alpha, 0.9, 0.15, ITERATIONS, convergence_point),
+            new UCBStrategyConvergence(films,ITERATIONS, convergence_point),
+            new GradientBanditStrategyConvergence(films,alpha, ITERATIONS, convergence_point)
         );
 
         for (BanditStrategy strategy : strategies) {
@@ -59,8 +59,9 @@ public class SimpleRunner extends Runner {
             int count = selectionCount.get(film);
             double percent = (count * 100.0) / ITERATIONS;
             System.out.printf("%-10s | %-10.2f | %-10d\n", film, percent, count);
+            
         }
-
+        System.out.printf("----------------------------------------------------\n\n");
 
         System.out.printf("Mean reward: %.3f\n", totalReward / ITERATIONS);
     }
@@ -71,25 +72,5 @@ public class SimpleRunner extends Runner {
 
     public void execSequence() throws Exception {
         runComparaison();
-
-
-
-        // this.state = state.perform("choose", "film = A").explore();
-        // animator.printState(state);
-        // animator.printActions(state.getOutTransitions());
-
-        // state = state.perform("choose", "film = B").explore();
-        // animator.printState(state);
-        // animator.printActions(state.getOutTransitions());
-
-        // state = state.perform("choose", "film = C").explore();
-        // animator.printState(state);
-        // animator.printActions(state.getOutTransitions());
-
-        // state = state.perform("choose", "film = A").explore();
-        // animator.printState(state);
-        // animator.printActions(state.getOutTransitions());
-
-        // this.showTransition(state.getOutTransitions().get(2));
     }
 } 
