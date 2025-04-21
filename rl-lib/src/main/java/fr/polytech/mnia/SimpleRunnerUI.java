@@ -1,6 +1,7 @@
 package fr.polytech.mnia;
 
 import javafx.application.Application;
+import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.chart.LineChart;
 import javafx.scene.chart.NumberAxis;
@@ -28,6 +29,7 @@ public class SimpleRunnerUI extends Application {
         primaryStage.setOnCloseRequest(event -> System.exit(0));
 
         VBox homeRoot = new VBox(10);
+        homeRoot.setAlignment(Pos.CENTER);
         Scene homeScene = new Scene(homeRoot, 400, 300);
 
         Button filmButton = new Button("🎬 Film Bandits");
@@ -53,6 +55,7 @@ public class SimpleRunnerUI extends Application {
         }
 
         VBox filmRoot = new VBox(10);
+        filmRoot.setAlignment(Pos.CENTER);
         Scene filmScene = new Scene(filmRoot, 800, 600);
 
         Button convergenceButton = new Button("Convergence");
@@ -100,8 +103,8 @@ public class SimpleRunnerUI extends Application {
 
     private void launchTicTacToe() {
         try {
-            TicTacToeRunner tr = new TicTacToeRunner();
-            tr.execSequence();
+            TicTacToeLearner learner = new TicTacToeLearner();
+            learner.learnAgainstRandom();
         } catch (Exception e) {
             e.printStackTrace();
         }
