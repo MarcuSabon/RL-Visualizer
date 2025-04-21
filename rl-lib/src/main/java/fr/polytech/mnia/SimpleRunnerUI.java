@@ -52,7 +52,8 @@ public class SimpleRunnerUI extends Application {
 
     private void launchFilmUI(Stage stage, Scene homeScene) {
         try {
-            runner = new SimpleRunner();
+            SimpleRunner runner = new SimpleRunner();
+            runner.execSequence();
         } catch (Exception e) {
             e.printStackTrace();
             return;
