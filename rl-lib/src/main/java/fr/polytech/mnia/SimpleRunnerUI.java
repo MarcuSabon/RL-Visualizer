@@ -139,9 +139,9 @@ public class SimpleRunnerUI extends Application {
             Button gradientButton = new Button("Gradient Bandit");
             Button backInner = new Button("Retour");
 
-            epsilonButton.setOnAction(ev -> runAndPlot(new EpsilonGreedyConvergence(videos, alpha, 0.9, 0.15, ITERATIONS, convergence_point), youtubeRoot));
-            ucbButton.setOnAction(ev -> runAndPlot(new UCBStrategyConvergence(videos, ITERATIONS, convergence_point), youtubeRoot));
-            gradientButton.setOnAction(ev -> runAndPlot(new GradientBanditStrategyConvergence(videos, alpha, ITERATIONS, convergence_point), youtubeRoot));
+            epsilonButton.setOnAction(ev -> runAndPlotYoutube(new EpsilonGreedyConvergence(videos, alpha, 0.9, 0.15, ITERATIONS, convergence_point), youtubeRoot));
+            ucbButton.setOnAction(ev -> runAndPlotYoutube(new UCBStrategyConvergence(videos, ITERATIONS, convergence_point), youtubeRoot));
+            gradientButton.setOnAction(ev -> runAndPlotYoutube(new GradientBanditStrategyConvergence(videos, alpha, ITERATIONS, convergence_point), youtubeRoot));
             backInner.setOnAction(ev -> launchFilmUI(stage, homeScene));
 
             youtubeRoot.getChildren().addAll(epsilonButton, ucbButton, gradientButton, backInner);
@@ -154,9 +154,9 @@ public class SimpleRunnerUI extends Application {
             Button gradientButton = new Button("Gradient Bandit");
             Button backInner = new Button("Retour");
 
-            epsilonButton.setOnAction(ev -> runAndPlot(new EpsilonGreedyStrategy(videos, alpha, 0.15, 0.9), youtubeRoot));
-            ucbButton.setOnAction(ev -> runAndPlot(new UCBStrategy(videos), youtubeRoot));
-            gradientButton.setOnAction(ev -> runAndPlot(new GradientBanditStrategy(videos, alpha), youtubeRoot));
+            epsilonButton.setOnAction(ev -> runAndPlotYoutube(new EpsilonGreedyStrategy(videos, alpha, 0.15, 0.9), youtubeRoot));
+            ucbButton.setOnAction(ev -> runAndPlotYoutube(new UCBStrategy(videos), youtubeRoot));
+            gradientButton.setOnAction(ev -> runAndPlotYoutube(new GradientBanditStrategy(videos, alpha), youtubeRoot));
             backInner.setOnAction(ev -> launchFilmUI(stage, homeScene));
 
             youtubeRoot.getChildren().addAll(epsilonButton, ucbButton, gradientButton, backInner);
