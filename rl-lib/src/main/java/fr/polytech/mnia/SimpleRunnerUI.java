@@ -103,8 +103,8 @@ public class SimpleRunnerUI extends Application {
 
     private void launchTicTacToe() {
         try {
-            TicTacToeLearner learner = new TicTacToeLearner();
-            learner.learnAgainstRandom();
+            TicTacToeRunner tr = new TicTacToeRunner();
+            tr.execSequence();
         } catch (Exception e) {
             e.printStackTrace();
         }
