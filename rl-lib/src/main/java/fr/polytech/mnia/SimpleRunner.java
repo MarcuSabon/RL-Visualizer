@@ -71,6 +71,13 @@ public class SimpleRunner extends Runner {
     }
 
     public void execSequence() throws Exception {
+
         runComparaison();
+
+        // Here we start the animation
+
+        epsilonGreedy();
+
+
     }
 } 
