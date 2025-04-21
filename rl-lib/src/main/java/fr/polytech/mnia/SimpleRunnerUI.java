@@ -17,7 +17,6 @@ public class SimpleRunnerUI extends Application {
     private static final double convergence_point = 1e-3;
     private static final double alpha = 0.1;
     private final List<String> films = Arrays.asList("A", "B", "C");
-
     private SimpleRunner runner;
 
     public static void main(String[] args) {
@@ -26,30 +25,95 @@ public class SimpleRunnerUI extends Application {
 
     @Override
     public void start(Stage primaryStage) {
+        primaryStage.setOnCloseRequest(event -> System.exit(0));
+
+        VBox homeRoot = new VBox(10);
+        Scene homeScene = new Scene(homeRoot, 400, 300);
+
+        Button filmButton = new Button("🎬 Film Bandits");
+        Button tictactoeButton = new Button("⭕ Tic-Tac-Toe");
+        Button youtubeButton = new Button("📺 YouTube Bandits");
+
+        filmButton.setOnAction(e -> launchFilmUI(primaryStage, homeScene));
+        tictactoeButton.setOnAction(e -> launchTicTacToe());
+        youtubeButton.setOnAction(e -> launchYouTube());
+
+        homeRoot.getChildren().addAll(filmButton, tictactoeButton, youtubeButton);
+        primaryStage.setScene(homeScene);
+        primaryStage.setTitle("RL Demo Launcher");
+        primaryStage.show();
+    }
+
+    private void launchFilmUI(Stage stage, Scene homeScene) {
         try {
             runner = new SimpleRunner();
         } catch (Exception e) {
             e.printStackTrace();
             return;
         }
-        primaryStage.setOnCloseRequest(event -> {
-            System.exit(0);
+
+        VBox filmRoot = new VBox(10);
+        Scene filmScene = new Scene(filmRoot, 800, 600);
+
+        Button convergenceButton = new Button("Convergence");
+        Button iterationButton = new Button("Iteration");
+        Button backButton = new Button("Retour");
+
+        filmRoot.getChildren().addAll(convergenceButton, iterationButton, backButton);
+
+        convergenceButton.setOnAction(e -> {
+            filmRoot.getChildren().clear();
+            Button epsilonButton = new Button("Epsilon-Greedy");
+            Button ucbButton = new Button("UCB");
+            Button gradientButton = new Button("Gradient Bandit");
+            Button backInner = new Button("Retour");
+
+            epsilonButton.setOnAction(ev -> runAndPlot(new EpsilonGreedyConvergence(films, alpha, 0.9, 0.15, ITERATIONS, convergence_point), filmRoot));
+            ucbButton.setOnAction(ev -> runAndPlot(new UCBStrategyConvergence(films, ITERATIONS, convergence_point), filmRoot));
+            gradientButton.setOnAction(ev -> runAndPlot(new GradientBanditStrategyConvergence(films, alpha, ITERATIONS, convergence_point), filmRoot));
+            backInner.setOnAction(ev -> launchFilmUI(stage, homeScene));
+
+            filmRoot.getChildren().addAll(epsilonButton, ucbButton, gradientButton, backInner);
         });
-        VBox root = new VBox(10);
 
-        Button epsilonButton = new Button("Epsilon-Greedy");
-        Button ucbButton = new Button("UCB");
-        Button gradientButton = new Button("Gradient Bandit");
+        iterationButton.setOnAction(e -> {
+            filmRoot.getChildren().clear();
+            Button epsilonButton = new Button("Epsilon-Greedy");
+            Button ucbButton = new Button("UCB");
+            Button gradientButton = new Button("Gradient Bandit");
+            Button backInner = new Button("Retour");
 
-        epsilonButton.setOnAction(e -> runAndPlot(new EpsilonGreedyStrategy(films, alpha, 0.15, 0.9), root));
-        ucbButton.setOnAction(e -> runAndPlot(new UCBStrategy(films), root));
-        gradientButton.setOnAction(e -> runAndPlot(new GradientBanditStrategy(films, alpha), root));
+            epsilonButton.setOnAction(ev -> runAndPlot(new EpsilonGreedyStrategy(films, alpha, 0.15, 0.9), filmRoot));
+            ucbButton.setOnAction(ev -> runAndPlot(new UCBStrategy(films), filmRoot));
+            gradientButton.setOnAction(ev -> runAndPlot(new GradientBanditStrategy(films, alpha), filmRoot));
+            backInner.setOnAction(ev -> launchFilmUI(stage, homeScene));
 
-        root.getChildren().addAll(epsilonButton, ucbButton, gradientButton);
+            filmRoot.getChildren().addAll(epsilonButton, ucbButton, gradientButton, backInner);
+        });
 
-        primaryStage.setScene(new Scene(root, 800, 600));
-        primaryStage.setTitle("Bandit Strategy Visualizer");
-        primaryStage.show();
+        backButton.setOnAction(e -> stage.setScene(homeScene));
+
+        stage.setScene(filmScene);
+        stage.setTitle("Bandit Strategy Visualizer - Films");
+        stage.show();
+    }
+
+    private void launchTicTacToe() {
+        try {
+            TicTacToeRunner tr = new TicTacToeRunner();
+            tr.execSequence();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    private void launchYouTube() {
+        try {
+            YouTubeRunner yt = new YouTubeRunner();
+            yt.execSequence();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
     private void runAndPlot(BanditStrategy strategy, VBox root) {
