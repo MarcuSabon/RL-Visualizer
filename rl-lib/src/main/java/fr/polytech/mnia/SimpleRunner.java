@@ -76,7 +76,7 @@ public class SimpleRunner extends Runner {
 
         // Here we start the animation
 
-        epsilonGreedy();
+        //epsilonGreedy();
 
 
     }

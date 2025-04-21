@@ -32,7 +32,9 @@ public class SimpleRunnerUI extends Application {
             e.printStackTrace();
             return;
         }
-
+        primaryStage.setOnCloseRequest(event -> {
+            System.exit(0);
+        });
         VBox root = new VBox(10);
 
         Button epsilonButton = new Button("Epsilon-Greedy");
