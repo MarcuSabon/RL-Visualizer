@@ -18,6 +18,9 @@ public class SimpleRunnerUI extends Application {
     private static final double convergence_point = 1e-3;
     private static final double alpha = 0.1;
     private final List<String> films = Arrays.asList("A", "B", "C");
+    private final List<String> videos = Arrays.asList("Python", "Voyage", "Musique", "Jeux");
+    private final Random random = new Random();
+    private int currentIteration = 0;
     private SimpleRunner runner;
 
     public static void main(String[] args) {
@@ -37,12 +40,13 @@ public class SimpleRunnerUI extends Application {
         Button youtubeButton = new Button("📺 YouTube Bandits");
 
         filmButton.setOnAction(e -> launchFilmUI(primaryStage, homeScene));
+        youtubeButton.setOnAction(e -> launchYouTube(primaryStage, homeScene));
         tictactoeButton.setOnAction(e -> launchTicTacToe());
-        youtubeButton.setOnAction(e -> launchYouTube());
+        
 
         homeRoot.getChildren().addAll(filmButton, tictactoeButton, youtubeButton);
         primaryStage.setScene(homeScene);
-        primaryStage.setTitle("RL Demo Launcher");
+        primaryStage.setTitle("Graphic RL Launcher");
         primaryStage.show();
     }
 
@@ -97,7 +101,7 @@ public class SimpleRunnerUI extends Application {
         backButton.setOnAction(e -> stage.setScene(homeScene));
 
         stage.setScene(filmScene);
-        stage.setTitle("Bandit Strategy Visualizer - Films");
+        stage.setTitle("Strategy Visualizer - Films");
         stage.show();
     }
 
@@ -110,13 +114,59 @@ public class SimpleRunnerUI extends Application {
         }
     }
 
-    private void launchYouTube() {
+    private void launchYouTube(Stage stage, Scene homeScene) {
         try {
             YouTubeRunner yt = new YouTubeRunner();
             yt.execSequence();
         } catch (Exception e) {
             e.printStackTrace();
         }
+
+        VBox youtubeRoot = new VBox(10);
+        youtubeRoot.setAlignment(Pos.CENTER);
+        Scene youtubeScene = new Scene(youtubeRoot, 800, 600);
+
+        Button convergenceButton = new Button("Convergence");
+        Button iterationButton = new Button("Iteration");
+        Button backButton = new Button("Retour");
+
+        youtubeRoot.getChildren().addAll(convergenceButton, iterationButton, backButton);
+
+        convergenceButton.setOnAction(e -> {
+            youtubeRoot.getChildren().clear();
+            Button epsilonButton = new Button("Epsilon-Greedy");
+            Button ucbButton = new Button("UCB");
+            Button gradientButton = new Button("Gradient Bandit");
+            Button backInner = new Button("Retour");
+
+            epsilonButton.setOnAction(ev -> runAndPlot(new EpsilonGreedyConvergence(videos, alpha, 0.9, 0.15, ITERATIONS, convergence_point), youtubeRoot));
+            ucbButton.setOnAction(ev -> runAndPlot(new UCBStrategyConvergence(videos, ITERATIONS, convergence_point), youtubeRoot));
+            gradientButton.setOnAction(ev -> runAndPlot(new GradientBanditStrategyConvergence(videos, alpha, ITERATIONS, convergence_point), youtubeRoot));
+            backInner.setOnAction(ev -> launchFilmUI(stage, homeScene));
+
+            youtubeRoot.getChildren().addAll(epsilonButton, ucbButton, gradientButton, backInner);
+        });
+
+        iterationButton.setOnAction(e -> {
+            youtubeRoot.getChildren().clear();
+            Button epsilonButton = new Button("Epsilon-Greedy");
+            Button ucbButton = new Button("UCB");
+            Button gradientButton = new Button("Gradient Bandit");
+            Button backInner = new Button("Retour");
+
+            epsilonButton.setOnAction(ev -> runAndPlot(new EpsilonGreedyStrategy(videos, alpha, 0.15, 0.9), youtubeRoot));
+            ucbButton.setOnAction(ev -> runAndPlot(new UCBStrategy(videos), youtubeRoot));
+            gradientButton.setOnAction(ev -> runAndPlot(new GradientBanditStrategy(videos, alpha), youtubeRoot));
+            backInner.setOnAction(ev -> launchFilmUI(stage, homeScene));
+
+            youtubeRoot.getChildren().addAll(epsilonButton, ucbButton, gradientButton, backInner);
+        });
+
+        backButton.setOnAction(e -> stage.setScene(homeScene));
+
+        stage.setScene(youtubeScene);
+        stage.setTitle("Strategy Visualizer - Videos");
+        stage.show();
     }
 
     private void runAndPlot(BanditStrategy strategy, VBox root) {
@@ -162,4 +212,56 @@ public class SimpleRunnerUI extends Application {
         lineChart.getData().add(series);
         return lineChart;
     }
+
+    private void runAndPlotYoutube(BanditStrategy strategy, VBox root) {
+        Map<Integer, Double> rewardsOverTime = new TreeMap<>();
+        Map<String, Integer> selectionCount = new HashMap<>();
+        double totalReward = 0;
+    
+        for (String video : videos) {
+            selectionCount.put(video, 0);
+        }
+    
+        for (int i = 0; i < ITERATIONS; i++) {
+            currentIteration = i;
+            String chosen = strategy.selectFilm();
+            if (chosen == null) break;
+    
+            int reward = getDurationReward(chosen);
+            strategy.update(chosen, reward);
+            selectionCount.put(chosen, selectionCount.get(chosen) + 1);
+            totalReward += reward;
+            rewardsOverTime.put(i, totalReward / (i + 1));
+        }
+    
+        LineChart<Number, Number> chart = createChart(rewardsOverTime, strategy.getName());
+        root.getChildren().removeIf(node -> node instanceof LineChart);
+        root.getChildren().add(chart);
+    }
+    private int getDurationReward(String video) {
+        if (currentIteration < 5000) {
+            if ("Python".equals(video)) {
+                return random.nextInt(40);
+            } else if ("Voyage".equals(video)) {
+                return random.nextInt(60);
+            } else if ("Musique".equals(video)) {
+                return random.nextInt(100);
+            } else if ("Jeux".equals(video)) {
+                return random.nextInt(100);
+            }
+        } else {
+            if ("Python".equals(video)) {
+                return random.nextInt(100);
+            } else if ("Voyage".equals(video)) {
+                return random.nextInt(50);
+            } else if ("Musique".equals(video)) {
+                return random.nextInt(50);
+            } else if ("Jeux".equals(video)) {
+                return random.nextInt(100);
+            }
+        }
+        return 0;
+    }
+    
+    
 }
