@@ -2,8 +2,9 @@ package fr.polytech.mnia;
 
 public class App 
 {
-    public static void main( String[] args ) throws Exception{           
+    public static void main( String[] args ) throws Exception{
         
+
         SimpleRunner sr = new SimpleRunner() ;
         sr.execSequence() ; 
         System.out.println("\n\n\n\n====================[ Fin Simple ]====================\n\n\n\n");
