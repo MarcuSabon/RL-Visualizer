@@ -69,7 +69,7 @@ public class TicTacToeRunner extends Runner {
                 
                 // Modification ici pour accepter les séparateurs '-' ou espaces
                 String[] parts = line.trim().split("[^\\d]+"); // Split sur tout caractère non numérique
-                
+                System.out.println("parts: " + parts[0] + " " + parts[1]);
                 if (parts.length != 2) {
                     System.out.println("Format invalide. Exemple: 2-2 ou 1 3");
                     continue;
@@ -91,6 +91,12 @@ public class TicTacToeRunner extends Runner {
                 }
     
                 String opName = "place0";
+                System.out.println("🔍 Actions disponibles :");
+                for (Transition t : env.getActions()) {
+                    System.out.println(" - " + t.getName() + " " + t.getParameterPredicate());
+                }
+
+
                 Transition move = findTransition(env, opName, row, col);
     
                 if (move == null) {
@@ -117,30 +123,30 @@ public class TicTacToeRunner extends Runner {
         } else {
             System.out.println("Résultat: Match nul !");
         }
-    }
+    }   
 
+            
     private Transition findTransition(Environment env, String opName, int row, int col) {
-        return env.getActions().stream()
-            .filter(t -> t.getName().equals(opName))
-            .filter(t -> {
-                String paramPred = t.getParameterPredicate();
-                // Use regex to extract row and column from the parameter predicate
-                Pattern pattern = Pattern.compile(".*\\((\\d+),(\\d+)\\).*");
-                Matcher matcher = pattern.matcher(paramPred);
-                if (matcher.find()) {
-                    try {
-                        int r = Integer.parseInt(matcher.group(1));
-                        int c = Integer.parseInt(matcher.group(2));
-                        return r == row && c == col;
-                    } catch (NumberFormatException e) {
-                        return false;
-                    }
-                }
-                return false;
-            })
-            .findFirst()
-            .orElse(null);
+        List<Transition> actions = env.getActions(env.getState()); // ou env.getActions()
+    
+        for (Transition t : actions) {
+            if (!t.getName().equals(opName)) continue;
+            String paramPred = t.getParameterPredicate();
+            //System.out.println("🔎 Test: " + paramPred);
+    
+            Matcher matcher = Pattern.compile(".*xx\\s*=\\s*(\\d+)\\s*&\\s*yy\\s*=\\s*(\\d+).*").matcher(paramPred);
+            if (matcher.find()) {
+                int r = Integer.parseInt(matcher.group(1));
+                int c = Integer.parseInt(matcher.group(2));
+                if (r == row && c == col) return t;
+            }
+        }
+    
+        System.out.println("❌ Aucune transition trouvée.");
+        return null;
     }
+    
+        
     
     private boolean isGameOver(State s) throws EvaluationException {
         s.exploreIfNeeded();
