@@ -2,7 +2,7 @@ package fr.polytech.mnia;
 
 import de.prob.statespace.State;
 import de.prob.statespace.Transition;
-
+import java.util.LinkedHashMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,14 +21,38 @@ class QLearningAgent extends Agent {
         super(env);
     }
 
-    @Override
-    public void train(int episodes) {
-        // Entraînement global
+    public Map<Integer, Double> train(int episodes) {
+        Map<Integer, Double> rewardHistory = new LinkedHashMap<>();
+    
         for (int ep = 0; ep < episodes; ep++) {
-            trainEpisode(); // Appel à trainEpisode() pour chaque épisode
+            double totalReward = 0;
+            env.reset();
+    
+            while (!env.isTerminal()) {
+                State s = env.getState();
+                List<Transition> actions = env.getActions();
+                Transition a = selectAction(s, actions);
+    
+                env.apply(a);
+                State sPrime = a.getDestination().explore();
+                double reward = env.getReward();
+                totalReward += reward;
+    
+                String stateKey = s.getId();
+                String actionKey = a.getId();
+                qTable.putIfAbsent(stateKey, new HashMap<>());
+                Map<String, Double> stateActions = qTable.get(stateKey);
+                double oldQ = stateActions.getOrDefault(actionKey, 0.0);
+                double maxQ = getMaxQ(sPrime);
+                double newQ = oldQ + alpha * (reward + gamma * maxQ - oldQ);
+                stateActions.put(actionKey, newQ);
+            }
+    
+            rewardHistory.put(ep, totalReward);
         }
+    
+        return rewardHistory;
     }
-
 
     public void trainEpisode() {
         env.reset(); // Reset de l'environnement au début de chaque épisode
@@ -98,8 +122,6 @@ class QLearningAgent extends Agent {
     }
 }
 
-
-
 class ValueIterationAgent extends Agent {
     private final double gamma;
     private final double threshold;
@@ -113,9 +135,13 @@ class ValueIterationAgent extends Agent {
     }
 
     @Override
-    public void train(int maxIterations) {
+    public Map<Integer, Double> train(int maxIterations) {
+        Map<Integer, Double> rewards = new LinkedHashMap<>();
+
         for (int i = 0; i < maxIterations; i++) {
             double delta = 0.0;
+            double totalReward = 0.0;
+
             for (State s : env.getAllStates()) {
                 if (env.isTerminal(s)) continue;
 
@@ -135,10 +161,14 @@ class ValueIterationAgent extends Agent {
                 delta = Math.max(delta, Math.abs(V.getOrDefault(s, 0.0) - bestValue));
                 V.put(s, bestValue);
                 policy.put(s, bestAction);
+                totalReward += bestValue;
             }
 
+            rewards.put(i, totalReward);
             if (delta < threshold) break;
         }
+
+        return rewards;
     }
 
     @Override
@@ -146,8 +176,6 @@ class ValueIterationAgent extends Agent {
         return policy.get(s);
     }
 }
-
-
 
 class PolicyIterationAgent extends Agent {
     private final double gamma;
@@ -160,7 +188,9 @@ class PolicyIterationAgent extends Agent {
     }
 
     @Override
-    public void train(int maxIterations) {
+    public Map<Integer, Double> train(int maxIterations) {
+        Map<Integer, Double> rewards = new LinkedHashMap<>();
+
         for (State s : env.getAllStates()) {
             List<Transition> actions = env.getActions(s);
             if (!actions.isEmpty()) {
@@ -171,8 +201,14 @@ class PolicyIterationAgent extends Agent {
         for (int i = 0; i < maxIterations; i++) {
             policyEvaluation(50);
             boolean stable = policyImprovement();
+
+            double totalReward = V.values().stream().mapToDouble(Double::doubleValue).sum();
+            rewards.put(i, totalReward);
+
             if (stable) break;
         }
+
+        return rewards;
     }
 
     @Override

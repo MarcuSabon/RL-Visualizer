@@ -15,3 +15,5 @@ mvn clean
 mvn compile
 
 mvn exec:java
+
+mvn javafx:run
