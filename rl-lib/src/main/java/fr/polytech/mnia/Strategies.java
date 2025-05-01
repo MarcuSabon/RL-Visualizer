@@ -2,6 +2,20 @@ package fr.polytech.mnia;
 
 import java.util.*;
 
+
+
+////////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////// 
+////////////////////////////////////////////////////////////////////////////////////
+//                           EPSILON GREEDY                                       //
+////////////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////////////
+
+
+
+
+
 class EpsilonGreedyStrategy implements BanditStrategy {
     private final Map<String, Double> values = new HashMap<>();
     private final Map<String, Integer> counts = new HashMap<>();
@@ -55,6 +69,18 @@ class EpsilonGreedyStrategy implements BanditStrategy {
     }
 }       
 
+
+
+////////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////// 
+////////////////////////////////////////////////////////////////////////////////////
+//                           UCB                                                  //
+////////////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////////////
+
+
+
 class UCBStrategy implements BanditStrategy {
     private final Map<String, Double> values = new HashMap<>();
     private final Map<String, Integer> counts = new HashMap<>();
@@ -81,7 +107,7 @@ class UCBStrategy implements BanditStrategy {
 
         double logTotal = Math.log(totalCount);
         String bestFilm = null;
-        double bestScore = -1000000;
+        double bestScore = Double.NEGATIVE_INFINITY;
 
         for (String film : films) {
             double mean = values.get(film);
@@ -92,19 +118,17 @@ class UCBStrategy implements BanditStrategy {
                 bestFilm = film;
             }
         }
+
         return bestFilm;
     }
 
     @Override
     public void update(String film, int reward) {
         int count = counts.get(film);
-        double value = values.get(film);
-        double newValue = (value * count + reward) / (count + 1);
+        double oldValue = values.get(film);
+        double newValue = (oldValue * count + reward) / (count + 1);
         values.put(film, newValue);
         counts.put(film, count + 1);
-
-        // System.out.printf("Iteration %d: Action = %s, Reward = %d, Values = %s\n",
-        //         iteration, film, reward, values);
     }
 
     @Override
@@ -112,6 +136,20 @@ class UCBStrategy implements BanditStrategy {
         return "UCB";
     }
 }
+
+
+
+
+
+////////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////// 
+////////////////////////////////////////////////////////////////////////////////////
+//                           GRADIENT BANDIT                                      //
+////////////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////////////
+
+
 
 class GradientBanditStrategy implements BanditStrategy {
     private final Map<String, Double> preferences = new HashMap<>();
@@ -180,14 +218,29 @@ class GradientBanditStrategy implements BanditStrategy {
 }
 
 
-
+////////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////// 
+////////////////////////////////////////////////////////////////////////////////////
+//                           CONVERGENCE STRATEGIES                               //
+////////////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////////////
 
 
 
 
 ////////////////////////////////////////////////////////////////////////////////////
-//converge
+//////////////////////////////////////////////////////////////////////////////////// 
 ////////////////////////////////////////////////////////////////////////////////////
+//                           EPSILON GREEDY                                       //
+////////////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////////////
+
+
+
+
+
 
 
 
@@ -265,25 +318,33 @@ class EpsilonGreedyConvergence implements BanditStrategy {
 } 
 
 
-
+////////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////// 
+////////////////////////////////////////////////////////////////////////////////////
+//                           UCB                                                  //
+////////////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////////////
 
 
 class UCBStrategyConvergence implements BanditStrategy {
     private final Map<String, Double> values = new HashMap<>();
+    private final Map<String, Double> previousValues = new HashMap<>();
     private final Map<String, Integer> counts = new HashMap<>();
     private final List<String> films;
     private final int maxIterations;
-    private final double convergence;
+    private final double convergenceThreshold;
     private int totalCount = 0;
     private int iteration = 0;
     private boolean converged = false;
 
-    public UCBStrategyConvergence(List<String> films, int maxIterations, double convergence) {
+    public UCBStrategyConvergence(List<String> films, int maxIterations, double convergenceThreshold) {
         this.films = films;
         this.maxIterations = maxIterations;
-        this.convergence = convergence;
+        this.convergenceThreshold = convergenceThreshold;
         for (String film : films) {
             values.put(film, 0.0);
+            previousValues.put(film, Double.MAX_VALUE);  // pour forcer un 1er écart élevé
             counts.put(film, 0);
         }
     }
@@ -294,16 +355,17 @@ class UCBStrategyConvergence implements BanditStrategy {
             System.out.println("Converged or max iterations reached, no more selections possible.");
             return null;
         }
+
         iteration++;
         totalCount++;
 
         for (String film : films) {
-            if (counts.get(film) == 0) return film;
+            if (counts.get(film) == 0) return film; // exploration obligatoire
         }
 
         double logTotal = Math.log(totalCount);
         String bestFilm = null;
-        double bestScore = -1000;
+        double bestScore = -1000000;
 
         for (String film : films) {
             double mean = values.get(film);
@@ -314,6 +376,7 @@ class UCBStrategyConvergence implements BanditStrategy {
                 bestFilm = film;
             }
         }
+
         return bestFilm;
     }
 
@@ -322,16 +385,26 @@ class UCBStrategyConvergence implements BanditStrategy {
         int count = counts.get(film);
         double oldValue = values.get(film);
         double newValue = (oldValue * count + reward) / (count + 1);
+
+        previousValues.put(film, oldValue);
         values.put(film, newValue);
         counts.put(film, count + 1);
 
-        if (Math.abs(newValue - oldValue) < convergence) {
-            System.out.printf("Convergence reached at iteration %d.\n", iteration);
+        if (totalCount > 10 && hasConverged()) {
             converged = true;
+            System.out.printf("Convergence reached at iteration %d.\n", iteration);
         }
+    }
 
-        // System.out.printf("Iteration %d: Action = %s, Reward = %d, Values = %s\n",
-        //         iteration, film, reward, values);
+    private boolean hasConverged() {
+        for (String film : films) {
+            double prev = previousValues.getOrDefault(film, 0.0);
+            double curr = values.get(film);
+            if (Math.abs(curr - prev) > convergenceThreshold) {
+                return false;
+            }
+        }
+        return true;
     }
 
     @Override
@@ -339,6 +412,16 @@ class UCBStrategyConvergence implements BanditStrategy {
         return "UCB-Convergence";
     }
 }
+
+
+////////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////// 
+////////////////////////////////////////////////////////////////////////////////////
+//                           GRADIENT BANDIT                                      //
+////////////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////////////
+
 
 class GradientBanditStrategyConvergence implements BanditStrategy {
     private final Map<String, Double> preferences = new HashMap<>();
@@ -398,7 +481,7 @@ class GradientBanditStrategyConvergence implements BanditStrategy {
             preferences.put(a, newH);
         }
 
-        if (maxChange < convergence) {
+        if (maxChange < convergence && iteration > 10) {
             System.out.printf("Convergence reached at iteration %d.\n", iteration);
             converged = true;
         }

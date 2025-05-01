@@ -55,4 +55,18 @@ public abstract class Runner {
     }
 
     public abstract void execSequence() throws Exception ;
+
+    public void reset() {
+        this.initial = animator.getStateSpace().getRoot();
+        Transition setup = initial.findTransition(Transition.SETUP_CONSTANTS_NAME);
+        if (setup != null) {
+            initial = setup.getDestination();
+        }
+        Transition initialisation = initial.findTransition(Transition.INITIALISE_MACHINE_NAME);
+        if (initialisation != null) {
+            initial = initialisation.getDestination();
+        }
+        this.state = initial.exploreIfNeeded();
+    }
+    
 }
