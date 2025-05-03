@@ -15,7 +15,6 @@ public interface Environment {
 
     // Ajouté pour réinitialiser l'environnement
     void reset();
-
     // Pour Value/Policy Iteration
     List<State> getAllStates(); 
     List<Transition> getActions(State s); 

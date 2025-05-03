@@ -58,15 +58,23 @@ public abstract class Runner {
 
     public void reset() {
         this.initial = animator.getStateSpace().getRoot();
+    
         Transition setup = initial.findTransition(Transition.SETUP_CONSTANTS_NAME);
         if (setup != null) {
             initial = setup.getDestination();
         }
-        Transition initialisation = initial.findTransition(Transition.INITIALISE_MACHINE_NAME);
-        if (initialisation != null) {
-            initial = initialisation.getDestination();
+    
+        Transition init = initial.findTransition(Transition.INITIALISE_MACHINE_NAME);
+        if (init != null) {
+            initial = init.getDestination();
         }
+    
         this.state = initial.exploreIfNeeded();
+    
+        if (this.state.getTransitions().isEmpty()) {
+            System.err.println("[RESET] Warning: état sans action possible après init.");
+        }
     }
+    
     
 }
