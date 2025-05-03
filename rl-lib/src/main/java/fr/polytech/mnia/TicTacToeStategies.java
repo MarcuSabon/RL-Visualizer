@@ -122,6 +122,27 @@ class QLearningAgent extends Agent {
     }
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 class ValueIterationAgent extends Agent {
     private final double gamma;
     private final double threshold;
@@ -132,6 +153,11 @@ class ValueIterationAgent extends Agent {
         super(env);
         this.gamma = gamma;
         this.threshold = threshold;
+
+        // Initialisation de V pour tous les états à 0
+        for (State s : env.getAllStates()) {
+            V.put(s, 0.0);
+        }
     }
 
     @Override
@@ -141,14 +167,19 @@ class ValueIterationAgent extends Agent {
         for (int i = 0; i < maxIterations; i++) {
             double delta = 0.0;
             double totalReward = 0.0;
+            Map<State, Double> newV = new HashMap<>();
 
             for (State s : env.getAllStates()) {
-                if (env.isTerminal(s)) continue;
+                if (env.isTerminal(s)) {
+                    newV.put(s, 0.0);  // Valeur fixe pour états terminaux
+                    continue;
+                }
 
-                double bestValue = Double.NEGATIVE_INFINITY;
+                double bestValue = -Double.MAX_VALUE;
                 Transition bestAction = null;
 
                 for (Transition a : env.getActions(s)) {
+                    //System.out.println("Action");
                     State next = env.getNextState(s, a);
                     double reward = env.getReward(s, a, next);
                     double value = reward + gamma * V.getOrDefault(next, 0.0);
@@ -158,13 +189,21 @@ class ValueIterationAgent extends Agent {
                     }
                 }
 
-                delta = Math.max(delta, Math.abs(V.getOrDefault(s, 0.0) - bestValue));
-                V.put(s, bestValue);
+                newV.put(s, bestValue);
                 policy.put(s, bestAction);
+
+                delta = Math.max(delta, Math.abs(V.get(s) - bestValue));
                 totalReward += bestValue;
             }
 
+            // Mise à jour de V
+            V.clear();
+            V.putAll(newV);
+
             rewards.put(i, totalReward);
+
+            System.out.printf("Iteration %d — delta = %.6f\n", i, delta);
+
             if (delta < threshold) break;
         }
 
@@ -173,9 +212,32 @@ class ValueIterationAgent extends Agent {
 
     @Override
     public Transition chooseAction(State s) {
-        return policy.get(s);
+        return policy.getOrDefault(s, null);
     }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 class PolicyIterationAgent extends Agent {
     private final double gamma;
@@ -190,22 +252,29 @@ class PolicyIterationAgent extends Agent {
     @Override
     public Map<Integer, Double> train(int maxIterations) {
         Map<Integer, Double> rewards = new LinkedHashMap<>();
+        List<State> allStates = env.getAllStates();
 
-        for (State s : env.getAllStates()) {
+        // Initialiser la politique arbitrairement
+        for (State s : allStates) {
             List<Transition> actions = env.getActions(s);
-            if (!actions.isEmpty()) {
+            if (actions != null && !actions.isEmpty()) {
                 policy.put(s, actions.get(0));
             }
         }
 
         for (int i = 0; i < maxIterations; i++) {
-            policyEvaluation(50);
-            boolean stable = policyImprovement();
+            System.out.println("Itération " + i);
+            policyEvaluation(50, allStates);
+            boolean stable = policyImprovement(allStates);
 
-            double totalReward = V.values().stream().mapToDouble(Double::doubleValue).sum();
-            rewards.put(i, totalReward);
+            double totalValue = V.values().stream().mapToDouble(Double::doubleValue).sum();
+            rewards.put(i, totalValue);
+            System.out.println("  → Valeur totale: " + totalValue + " | Politique stable ? " + stable);
 
-            if (stable) break;
+            if (stable) {
+                System.out.println("Politique convergée à l'itération " + i);
+                break;
+            }
         }
 
         return rewards;
@@ -216,11 +285,11 @@ class PolicyIterationAgent extends Agent {
         return policy.get(s);
     }
 
-    private void policyEvaluation(int evalIterations) {
+    private void policyEvaluation(int evalIterations, List<State> allStates) {
         for (int i = 0; i < evalIterations; i++) {
             Map<State, Double> newV = new HashMap<>();
 
-            for (State s : env.getAllStates()) {
+            for (State s : allStates) {
                 if (env.isTerminal(s)) {
                     newV.put(s, 0.0);
                     continue;
@@ -240,17 +309,20 @@ class PolicyIterationAgent extends Agent {
         }
     }
 
-    private boolean policyImprovement() {
+    private boolean policyImprovement(List<State> allStates) {
         boolean stable = true;
 
-        for (State s : env.getAllStates()) {
+        for (State s : allStates) {
             if (env.isTerminal(s)) continue;
+
+            List<Transition> actions = env.getActions(s);
+            if (actions == null || actions.isEmpty()) continue;
 
             Transition oldAction = policy.get(s);
             double bestValue = Double.NEGATIVE_INFINITY;
             Transition bestAction = null;
 
-            for (Transition a : env.getActions(s)) {
+            for (Transition a : actions) {
                 State next = env.getNextState(s, a);
                 double reward = env.getReward(s, a, next);
                 double value = reward + gamma * V.getOrDefault(next, 0.0);

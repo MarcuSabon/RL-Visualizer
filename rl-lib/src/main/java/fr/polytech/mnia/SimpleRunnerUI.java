@@ -19,7 +19,12 @@ import de.prob.statespace.Transition;
 import javafx.scene.layout.GridPane;
 import javafx.concurrent.Task;
 import javafx.application.Platform;
-
+import javafx.scene.control.Alert;
+import javafx.scene.control.Alert.AlertType;
+import javafx.scene.control.ButtonType;
+import javafx.animation.PauseTransition;
+import javafx.util.Duration;
+import javafx.scene.control.ProgressBar;
 import de.prob.animator.domainobjects.AbstractEvalResult;
 import de.prob.animator.domainobjects.IEvalElement;
 import java.util.function.Supplier;
@@ -49,6 +54,9 @@ public class SimpleRunnerUI extends Application {
     private static final int ITERATIONS = 100;
     private static final double convergence_point = 1e-3;
     private static final double alpha = 0.1;
+    private double gamma = 0.95;
+    private double threshold = 1e-4;
+    private Label rewardSumLabel;
     private final List<String> films = Arrays.asList("A", "B", "C");
     private final List<String> videos = Arrays.asList("Python", "Voyage", "Musique", "Jeux");
     private final Random random = new Random();
@@ -57,6 +65,9 @@ public class SimpleRunnerUI extends Application {
     private Environment env;
     private Agent agent;
     private Button[][] cells;
+
+
+
     public static void main(String[] args) {
         launch(args);
     }
@@ -110,13 +121,8 @@ public class SimpleRunnerUI extends Application {
 
 
     private void launchFilmUI(Stage stage, Scene homeScene) {
-        try {
-            SimpleRunner runner = new SimpleRunner();
-        } catch (Exception e) {
-            e.printStackTrace();
-            return;
-        }
 
+        
         VBox filmRoot = new VBox(10);
         
         Label title = new Label("Simple Runner - Films");
@@ -194,113 +200,101 @@ public class SimpleRunnerUI extends Application {
 ////////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////////
 
-
 private void launchTicTacToe(Stage stage, Scene homeScene) {
 
-    try {
-        TicTacToeRunner tr = new TicTacToeRunner();
-    } catch (Exception e) {
-        e.printStackTrace();
-        return;
-    }
-
-    VBox tttRoot = new VBox(10);
-    tttRoot.setAlignment(Pos.CENTER);
+    VBox root = new VBox(10);
+    root.setAlignment(Pos.CENTER);
+    root.setPrefSize(800, 600);
 
     Label title = new Label("Tic-Tac-Toe RL Agents");
     title.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
 
-    Scene tttScene = new Scene(tttRoot, 800, 600);
-
     Button qLearningButton = new Button("QLearning");
-    Button valueIterationButton = new Button("Value Iteration");
-    Button policyIterationButton = new Button("Policy Iteration");
+    Button ValueIterationButton = new Button("ValueIteration");
+    Button PolicyIterationButton = new Button("PolicyIteration");
     Button backButton = new Button("Retour");
 
-    tttRoot.getChildren().addAll(title, qLearningButton, valueIterationButton, policyIterationButton, backButton);
-
-    qLearningButton.setOnAction(e -> trainAgentWithCharts(stage, "QLearning", () -> {
+    Scene tttScene = new Scene(root, 800, 600); // <- une seule fois ici
+    qLearningButton.setOnAction(e -> trainAgent(stage, tttScene, () -> {
         env = new TicTacToeEnvironment(new TicTacToeRunner());
+        exploreEnvironment(env, 200);
         agent = new QLearningAgent(env);
-        agent.train(ITERATIONS);
-        return Map.of(0, 0.0); // Dummy map to satisfy return type
+        
+        return agent.train(ITERATIONS);
     }));
-    
 
-    // valueIterationButton.setOnAction(e -> trainAgentWithCharts(stage, "Value Iteration", () -> {
-    //     env = new TicTacToeEnvironment(new TicTacToeRunner());
-    //     agent = new ValueIterationAgent(env, 0.9, convergence_point);
-    //     return agent.train(ITERATIONS);
-    // }));
+    ValueIterationButton.setOnAction(e -> trainAgent(stage, tttScene, () -> {
+        env = new TicTacToeEnvironment(new TicTacToeRunner());
+        exploreEnvironment(env, 500);
+        agent = new ValueIterationAgent(env,gamma,threshold);
+        return agent.train(ITERATIONS);
+    }));
 
-    // policyIterationButton.setOnAction(e -> trainAgentWithCharts(stage, "Policy Iteration", () -> {
-    //     env = new TicTacToeEnvironment(new TicTacToeRunner());
-    //     agent = new PolicyIterationAgent(env, 0.9);
-    //     return agent.train(ITERATIONS);
-    // }));
+    PolicyIterationButton.setOnAction(e -> trainAgent(stage, tttScene, () -> {
+        env = new TicTacToeEnvironment(new TicTacToeRunner());
+        exploreEnvironment(env, 500);
+        agent = new PolicyIterationAgent(env,gamma);
+        return agent.train(ITERATIONS);
+    }));
+
 
     backButton.setOnAction(e -> stage.setScene(homeScene));
 
-    stage.setScene(tttScene);
-    stage.setTitle("Strategy Visualizer - TicTacToe");
-    stage.show();
+    root.getChildren().addAll(title, qLearningButton,ValueIterationButton,PolicyIterationButton, backButton);
+
+    stage.setScene(tttScene); // <- reste ici
 }
 
-private void trainAgentWithCharts(Stage stage, String strategyName, Supplier<Map<Integer, Double>> trainingTask) {
+
+private void trainAgent(Stage stage, Scene previousScene, Supplier<Map<Integer, Double>> train) {
+    VBox loadingScreen = createLoadingScreen("Exploration et entraînement en cours...");
+    Scene loadingScene = new Scene(loadingScreen, 800, 600);
+    stage.setScene(loadingScene);
+
     Task<Map<Integer, Double>> task = new Task<>() {
-        @Override
-        protected Map<Integer, Double> call() {
-            return trainingTask.get();
+        @Override protected Map<Integer, Double> call() {
+            return train.get();
         }
     };
 
     task.setOnSucceeded(e -> {
-        VBox root = new VBox(10);
-        root.setAlignment(Pos.CENTER);
+        VBox endScreen = new VBox(10);
+        endScreen.setAlignment(Pos.CENTER);
+        Label label = new Label("Entraînement terminé !");
+        label.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
+        endScreen.getChildren().add(label);
+        stage.setScene(new Scene(endScreen, 600, 400));
+    
+        PauseTransition pause = new PauseTransition(Duration.seconds(2));
+        pause.setOnFinished(ev -> displayGame(stage, previousScene));
+        pause.play();
+    });
 
-        Label label = new Label("Training Results - " + strategyName);
-        label.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
-
-        LineChart<Number, Number> lineChart = createChart(task.getValue(), strategyName);
-        Map<String, Integer> dummyBar = Map.of("Joueur", 1, "Agent", 1); // Optional: replace with meaningful stats
-        BarChart<String, Number> barChart = createBarChart(dummyBar, "Game Statistics");
-
-        Button continueButton = new Button("Jouer contre l'agent");
-        continueButton.setOnAction(ev -> launchGameBoard(stage, stage.getScene()));
-
-        root.getChildren().addAll(label, lineChart, barChart, continueButton);
-        Scene resultScene = new Scene(root, 800, 600);
-        stage.setScene(resultScene);
+    task.setOnFailed(e -> {
+        task.getException().printStackTrace();
+        stage.setScene(previousScene); // ou une scène d'erreur
     });
 
     new Thread(task).start();
 }
 
-private void launchGameBoard(Stage stage, Scene backScene) {
-    VBox gameRoot = new VBox(10);
-    gameRoot.setAlignment(Pos.CENTER);
 
-    Label title = new Label("Tic-Tac-Toe");
-    title.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
+private VBox createLoadingScreen(String message) {
+    ProgressBar progressBar = new ProgressBar();
+    progressBar.setPrefWidth(300);
 
-    Button humanVsAgentButton = new Button("Jouer contre l'agent");
+    Label statusLabel = new Label(message);
 
-    humanVsAgentButton.setOnAction(e -> {
-        env.reset();
-        updateGridFromState(env.getState(), cells);
-        displayTicTacToeGame(stage, backScene);
-    });
-
-    gameRoot.getChildren().addAll(title, humanVsAgentButton);
-    stage.setScene(new Scene(gameRoot, 500, 600));
+    VBox loadingLayout = new VBox(20, statusLabel, progressBar);
+    loadingLayout.setAlignment(Pos.CENTER);
+    return loadingLayout;
 }
 
-private void displayTicTacToeGame(Stage stage, Scene backScene) {
-    VBox gameRoot = new VBox(10);
-    gameRoot.setAlignment(Pos.CENTER);
 
-    Label title = new Label("You vs AI");
-    title.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
+
+private void displayGame(Stage stage, Scene homeScene) {
+    VBox layout = new VBox(10);
+    layout.setAlignment(Pos.CENTER);
 
     GridPane grid = new GridPane();
     grid.setAlignment(Pos.CENTER);
@@ -310,77 +304,151 @@ private void displayTicTacToeGame(Stage stage, Scene backScene) {
         for (int j = 0; j < 3; j++) {
             Button cell = new Button(" ");
             cell.setPrefSize(80, 80);
-            final int x = i + 1;
-            final int y = j + 1;
+            final int row = i + 1;
+            final int col = j + 1;
             final Button currentCell = cell;
-            cell.setOnAction(e -> handleClick(x, y, currentCell));
+
+            cell.setOnAction(e -> {
+                if (!currentCell.getText().equals(" ") || env.isTerminal()) return;
+            
+                Transition t = findTransition(row, col);
+                if (t == null) {
+                    System.err.println("Aucune transition trouvée pour " + row + "," + col);
+                    return;
+                }
+                env.apply(t);
+
+                updateGridFromState(env.getState(), cells);
+            
+                if (env.isTerminal()) {
+                    showResult(stage);
+                } else {
+                    // L'IA joue automatiquement après le joueur
+                    Platform.runLater(() -> {
+                        env.apply(agent.chooseAction(env.getState()));
+                        updateGridFromState(env.getState(), cells);
+                        if (env.isTerminal()) {
+                            showResult(stage);
+                        }
+                    });
+                }
+            });
+
             grid.add(cell, j, i);
             cells[i][j] = cell;
         }
     }
 
+
+    // Initialisation du jeu
+    resetEnvironment(env,cells);
+    //updateGridFromState(env.getState(), cells);
+
+
+        // Bouton retour
     Button back = new Button("Retour");
-    back.setOnAction(e -> stage.setScene(backScene));
-
-    gameRoot.getChildren().addAll(title, grid, back);
-    stage.setScene(new Scene(gameRoot, 500, 600));
-}
-
-private void handleClick(int row, int col, Button cell) {
-    if (!cell.getText().equals(" ")) return;
-
-    Transition humanMove = findTransitionForCell(row, col);
-    if (humanMove == null) return;
-
-    env.apply(humanMove);
-    updateGridFromState(env.getState(), cells);
-    if (env.isTerminal()) return;
-
-    Transition aiMove = agent.chooseAction(env.getState());
-    if (aiMove != null) {
-        env.apply(aiMove);
+    back.setOnAction(e -> launchTicTacToe(stage, homeScene));
+    Button rejouer = new Button("Rejouer");
+    rejouer.setOnAction(e -> {
+        resetEnvironment(env, cells);
         updateGridFromState(env.getState(), cells);
-    }
+    });
+    
+
+    layout.getChildren().addAll(grid, rejouer ,back);
+    Scene gameScene = new Scene(layout, 400, 450);
+    stage.setScene(gameScene);
 }
 
-private Transition findTransitionForCell(int row, int col) {
+
+// }
+
+
+
+
+public void resetEnvironment(Environment env, Button[][] cells) {
+    env.reset();
+
+    Platform.runLater(() -> {
+        for (int i = 0; i < cells.length; i++) {
+            for (int j = 0; j < cells[i].length; j++) {
+                cells[i][j].setText(" ");
+            }
+        }
+    });
+}
+
+private Transition findTransition(int row, int col) {
     return env.getActions().stream()
-        .filter(t -> (t.getName().equals("place0") || t.getName().equals("place1")) &&
-            t.getParameterPredicate().replaceAll("\\s+", "").contains("(" + row + "," + col + ")"))
+        .filter(t -> {
+            if (!(t.getName().equals("place0") || t.getName().equals("place1"))) return false;
+            String predicate = t.getParameterPredicate();
+
+            // Debug
+            System.out.println("Testing transition: " + t.getName() + " | " + predicate);
+
+            int x = -1, y = -1;
+            try {
+                for (String part : predicate.split("&")) {
+                    part = part.trim();
+                    if (part.startsWith("xx=")) {  // Gestion de "xx=1" sans espace
+                        x = Integer.parseInt(part.substring(3).trim());
+                    } else if (part.startsWith("xx =")) {  // Gestion de "xx = 1"
+                        x = Integer.parseInt(part.substring(4).trim());
+                    } else if (part.startsWith("yy=")) {
+                        y = Integer.parseInt(part.substring(3).trim());
+                    } else if (part.startsWith("yy =")) {
+                        y = Integer.parseInt(part.substring(4).trim());
+                    }
+                }
+            } catch (Exception e) {
+                System.err.println("Erreur de parsing: " + predicate);
+                return false;
+            }
+
+            System.out.println("Parsed: xx = " + x + ", yy = " + y + " | clicked: " + row + "," + col);
+            return (x == row && y == col);
+        })
         .findFirst()
         .orElse(null);
 }
 
-
 private void updateGridFromState(State s, Button[][] cells) {
-    Map<IEvalElement, AbstractEvalResult> values = s.getValues();
     for (int i = 1; i <= 3; i++) {
         for (int j = 1; j <= 3; j++) {
-            final int fi = i;
-            final int fj = j;
-            String key = "case_" + i + "_" + j;
-            for (Map.Entry<IEvalElement, AbstractEvalResult> entry : values.entrySet()) {
-                if (entry.getKey().getCode().contains(key)) {
-                    // valueIterationButton.setOnAction(e -> trainAgentWithCharts(stage, "Value Iteration", () -> {
-                    //     env = new TicTacToeEnvironment(new TicTacToeRunner());
-                    //     agent = new ValueIterationAgent(env, 0.9, convergence_point);
-                    //     return agent.train(ITERATIONS);
-                    // }));
-                
-                    // policyIterationButton.setOnAction(e -> trainAgentWithCharts(stage, "Policy Iteration", () -> {
-                    //     env = new TicTacToeEnvironment(new TicTacToeRunner());
-                    //     agent = new PolicyIterationAgent(env, 0.9);
-                    //     return agent.train(ITERATIONS);
-                    // }));
-                    String value = entry.getValue().toString();
-                    Platform.runLater(() -> cells[fi - 1][fj - 1].setText(value.contains("emp") ? " " : value));
-                }
+            final int row = i;
+            final int col = j;
+            final String expr = "square(" + i + "|->" + j + ")"; // Format ProB standard
+
+            try {
+                String val = s.eval(expr).toString().toLowerCase();
+                String display = switch (val) {
+                    case "0" -> "X";
+                    case "1" -> "O";
+                    default -> " "; // Gère EMPTY et valeurs inattendues
+                };
+                Platform.runLater(() -> cells[row - 1][col - 1].setText(display));
+            } catch (Exception e) {
+                Platform.runLater(() -> cells[row - 1][col - 1].setText(" "));
             }
         }
     }
 }
 
 
+private void showResult(Stage stage) {
+    String win0 = env.getState().eval("win(0)").toString();
+    String win1 = env.getState().eval("win(1)").toString();
+    String result = win0.equals("TRUE") ? "Vous gagnez !" :
+                    win1.equals("TRUE") ? "L'agent gagne !" :
+                    "Match nul !";
+
+    Alert alert = new Alert(Alert.AlertType.INFORMATION);
+    alert.setTitle("Résultat");
+    alert.setHeaderText(null);
+    alert.setContentText(result);
+    alert.showAndWait();
+}
 
 
 
@@ -395,6 +463,7 @@ private void updateGridFromState(State s, Button[][] cells) {
 
 
     private void launchYouTube(Stage stage, Scene homeScene) {
+
         VBox youtubeRoot = new VBox(10);
         
         Label title = new Label("YouTube Runner - Videos");
@@ -638,4 +707,23 @@ private void updateGridFromState(State s, Button[][] cells) {
         }
         return 0;
     }
+
+
+    public void exploreEnvironment(Environment env, int steps) {
+        env.reset();
+        Random rand = new Random();
+        System.out.println("Exploring environment...");
+    
+        for (int i = 0; i < steps; i++) {
+            if (env.isTerminal()) {
+                env.reset();
+            }
+            List<Transition> actions = env.getActions();
+            if (actions.isEmpty()) break;
+            Transition action = actions.get(rand.nextInt(actions.size()));
+            env.apply(action);
+        }
+    }
+    
+
 }
