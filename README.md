@@ -1,6 +1,6 @@
 # Java Reinforcement Learning Project
 
-Ce projet implémente plusieurs agents d’apprentissage par renforcement (Q-Learning, Value Iteration, Policy Iteration) appliqués à un environnement défini en Java, avec une interface JavaFX en option.
+Ce projet implémente plusieurs agents d’apprentissage par renforcement (Q-Learning, Value Iteration, Policy Iteration) appliqués à un environnement défini en Java, avec une interface JavaFX.
 
 ## Prérequis
 
