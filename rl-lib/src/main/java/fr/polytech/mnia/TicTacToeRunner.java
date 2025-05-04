@@ -67,9 +67,9 @@ public class TicTacToeRunner extends Runner {
                 System.out.print("Entrez votre coup (ligne-colonne 1-3, ex: 2-2) : ");
                 String line = scanner.nextLine();
                 
-                // Modification ici pour accepter les séparateurs '-' ou espaces
-                String[] parts = line.trim().split("[^\\d]+"); // Split sur tout caractère non numérique
-                //System.out.println("parts: " + parts[0] + " " + parts[1]);
+                
+                String[] parts = line.trim().split("[^\\d]+"); 
+               
                 if (parts.length != 2) {
                     System.out.println("Format invalide. Exemple: 2-2 ou 1 3");
                     continue;

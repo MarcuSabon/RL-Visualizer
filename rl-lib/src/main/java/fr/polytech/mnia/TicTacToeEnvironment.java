@@ -67,7 +67,6 @@ public class TicTacToeEnvironment implements Environment {
 
     @Override
     public double getReward(State s, Transition a, State sPrime) {
-        //System.out.println("Calculating reward for state ");
         if (rewardCache.containsKey(sPrime)) return rewardCache.get(sPrime);
     
         double reward = -0.25;
@@ -126,9 +125,8 @@ public class TicTacToeEnvironment implements Environment {
     public void reset() {
         runner.reset();
         this.state = runner.getState();
-        //this.visitedStates.clear();
-        this.rewardCache.clear();      // important
-        this.terminalCache.clear();    // important
+        this.rewardCache.clear();      
+        this.terminalCache.clear();    
     }
     
     

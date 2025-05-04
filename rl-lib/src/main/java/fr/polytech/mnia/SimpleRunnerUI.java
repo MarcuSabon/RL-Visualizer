@@ -51,31 +51,37 @@ import java.util.*;
 
 public class SimpleRunnerUI extends Application {
 
-    private static final int ITERATIONS = 100;
-    private static final double convergence_point = 1e-3;
-    private static final double alpha = 0.1;
-    private double gamma = 0.95;
-    private double threshold = 1e-4;
-    private Label rewardSumLabel;
-    private final List<String> films = Arrays.asList("A", "B", "C");
-    private final List<String> videos = Arrays.asList("Python", "Voyage", "Musique", "Jeux");
-    private final Random random = new Random();
-    private int currentIteration = 0;
-    private SimpleRunner runner;
-    private Environment env;
-    private Agent agent;
-    private Button[][] cells;
+     // === PARAMÈTRES GLOBAUX ===
+     private static final int ITERATIONS = 100;                      // Nombre d'itérations pour les stratégies
+     private static final double convergence_point = 1e-3;           // Point de convergence pour arrêt
+     private static final double alpha = 0.1;                        // Taux d'apprentissage
+     private double gamma = 0.95;                                    // Facteur de discount
+     private double threshold = 1e-4;                                // Seuil pour évaluation convergence
+     private Label rewardSumLabel;                                   // Affichage récompenses (non utilisé ici)
+     private final List<String> films = Arrays.asList("A", "B", "C"); // Actions disponibles pour bandits "Films"
+     private final List<String> videos = Arrays.asList("Python", "Voyage", "Musique", "Jeux"); // Actions disponibles pour bandits "YouTube"
+     private final Random random = new Random();
+     private int currentIteration = 0;                               // Compteur d'itérations
+     private SimpleRunner runner;                                    // Couche d'exécution
+     private Environment env;                                        // Environnement de simulation
+     private Agent agent;                                            // Agent de RL
+     private Button[][] cells;                                       // Grille (utilisée pour Tic-Tac-Toe)
+ 
 
 
-
+    // === MAIN ===
     public static void main(String[] args) {
-        launch(args);
+        launch(args);  // Lancement de l'application JavaFX
     }
 
+
+     // === FENÊTRE PRINCIPALE ===
     @Override
     public void start(Stage primaryStage) {
+        // fermer l'application
         primaryStage.setOnCloseRequest(event -> System.exit(0));
 
+        // Créer la scène d'accueil
         VBox homeRoot = new VBox(10);
         homeRoot.setAlignment(Pos.CENTER);
         Scene homeScene = new Scene(homeRoot, 400, 300);
@@ -83,14 +89,18 @@ public class SimpleRunnerUI extends Application {
         Label title = new Label("Bienvenue dans RL Bandits Visualizer");
         title.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
 
+
+        // Créer les boutons pour chaque application
         Button filmButton = new Button("🎬 Film Bandits");
         Button tictactoeButton = new Button("⭕ Tic-Tac-Toe");
         Button youtubeButton = new Button("📺 YouTube Bandits");
 
+        // Créer les actions pour chaque bouton
         filmButton.setOnAction(e -> launchFilmUI(primaryStage, homeScene));
         youtubeButton.setOnAction(e -> launchYouTube(primaryStage, homeScene));
         tictactoeButton.setOnAction(e -> launchTicTacToe(primaryStage, homeScene));
 
+        // Ajouter les éléments à la scène d'accueil
         homeRoot.getChildren().addAll(title, filmButton, youtubeButton, tictactoeButton);
         primaryStage.setScene(homeScene);
         primaryStage.setTitle("Graphic RL Launcher");
@@ -122,15 +132,16 @@ public class SimpleRunnerUI extends Application {
 
     private void launchFilmUI(Stage stage, Scene homeScene) {
 
-        
+        // Créer la scène pour l'application Simple Runner
         VBox filmRoot = new VBox(10);
-        
         Label title = new Label("Simple Runner - Films");
         title.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
 
         filmRoot.setAlignment(Pos.CENTER);
         Scene filmScene = new Scene(filmRoot, 800, 600);
+        
 
+        // Créer les boutons pour chaque application
         Button convergenceButton = new Button("Convergence");
         Button iterationButton = new Button("Iteration");
         Button backButton = new Button("Retour");
@@ -148,11 +159,13 @@ public class SimpleRunnerUI extends Application {
             Label title_iter_simple = new Label("Simple Runner - Films");
             title_iter_simple.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
 
+            // Créer les boutons pour chaque stratégie
             Button epsilonButton = new Button("Epsilon-Greedy");
             Button ucbButton = new Button("UCB");
             Button gradientButton = new Button("Gradient Bandit");
             Button backInner = new Button("Retour");
 
+            // Ajouter les actions pour chaque bouton
             epsilonButton.setOnAction(ev -> runAndPlot(new EpsilonGreedyConvergence(films, alpha, 0.9, 0.15, ITERATIONS, convergence_point), filmRoot));
             ucbButton.setOnAction(ev -> runAndPlot(new UCBStrategyConvergence(films, ITERATIONS, convergence_point), filmRoot));
             gradientButton.setOnAction(ev -> runAndPlot(new GradientBanditStrategyConvergence(films, alpha, ITERATIONS, convergence_point), filmRoot));
@@ -171,11 +184,15 @@ public class SimpleRunnerUI extends Application {
             Label title_conv_simple = new Label("Simple Runner - Films");
             title_conv_simple.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
 
+
+            // Créer les boutons pour chaque stratégie
             Button epsilonButton = new Button("Epsilon-Greedy");
             Button ucbButton = new Button("UCB");
             Button gradientButton = new Button("Gradient Bandit");
             Button backInner = new Button("Retour");
 
+
+            // Ajouter les actions pour chaque bouton
             epsilonButton.setOnAction(ev -> runAndPlot(new EpsilonGreedyStrategy(films, alpha, 0.15, 0.9), filmRoot));
             ucbButton.setOnAction(ev -> runAndPlot(new UCBStrategy(films), filmRoot));
             gradientButton.setOnAction(ev -> runAndPlot(new GradientBanditStrategy(films, alpha), filmRoot));
@@ -209,17 +226,23 @@ private void launchTicTacToe(Stage stage, Scene homeScene) {
     Label title = new Label("Tic-Tac-Toe RL Agents");
     title.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
 
+
+    // Créer les boutons pour chaque application
     Button qLearningButton = new Button("QLearning");
     Button ValueIterationButton = new Button("ValueIteration");
     Button PolicyIterationButton = new Button("PolicyIteration");
     Button backButton = new Button("Retour");
 
-    Scene tttScene = new Scene(root, 800, 600); // <- une seule fois ici
+    Scene tttScene = new Scene(root, 800, 600);
+
+
+    // Créer les actions pour chaque bouton
     qLearningButton.setOnAction(e -> trainAgent(stage, tttScene, () -> {
+        // Créer l'environnement et l'agent
         env = new TicTacToeEnvironment(new TicTacToeRunner());
         exploreEnvironment(env, 200);
         agent = new QLearningAgent(env);
-        
+        // Entraîner l'agent
         return agent.train(ITERATIONS);
     }));
 
@@ -247,16 +270,20 @@ private void launchTicTacToe(Stage stage, Scene homeScene) {
 
 
 private void trainAgent(Stage stage, Scene previousScene, Supplier<Map<Integer, Double>> train) {
+
+    // Créer une scène de chargement
     VBox loadingScreen = createLoadingScreen("Exploration et entraînement en cours...");
     Scene loadingScene = new Scene(loadingScreen, 800, 600);
     stage.setScene(loadingScene);
 
+    // Créer une tâche pour l'entraînement
     Task<Map<Integer, Double>> task = new Task<>() {
         @Override protected Map<Integer, Double> call() {
             return train.get();
         }
     };
 
+    // Mettre à jour la barre de progression
     task.setOnSucceeded(e -> {
         VBox endScreen = new VBox(10);
         endScreen.setAlignment(Pos.CENTER);
@@ -270,6 +297,7 @@ private void trainAgent(Stage stage, Scene previousScene, Supplier<Map<Integer, 
         pause.play();
     });
 
+    // Gérer les erreurs
     task.setOnFailed(e -> {
         task.getException().printStackTrace();
         stage.setScene(previousScene); // ou une scène d'erreur
@@ -278,7 +306,7 @@ private void trainAgent(Stage stage, Scene previousScene, Supplier<Map<Integer, 
     new Thread(task).start();
 }
 
-
+// Créer une scène de chargement
 private VBox createLoadingScreen(String message) {
     ProgressBar progressBar = new ProgressBar();
     progressBar.setPrefWidth(300);
@@ -291,7 +319,7 @@ private VBox createLoadingScreen(String message) {
 }
 
 
-
+// Afficher le jeu
 private void displayGame(Stage stage, Scene homeScene) {
     VBox layout = new VBox(10);
     layout.setAlignment(Pos.CENTER);
@@ -300,6 +328,7 @@ private void displayGame(Stage stage, Scene homeScene) {
     grid.setAlignment(Pos.CENTER);
     cells = new Button[3][3];
 
+    // Créer la grille de jeu
     for (int i = 0; i < 3; i++) {
         for (int j = 0; j < 3; j++) {
             Button cell = new Button(" ");
@@ -308,18 +337,18 @@ private void displayGame(Stage stage, Scene homeScene) {
             final int col = j + 1;
             final Button currentCell = cell;
 
+            // Ajouter un gestionnaire d'événements pour chaque cellule
             cell.setOnAction(e -> {
                 if (!currentCell.getText().equals(" ") || env.isTerminal()) return;
             
+                // Vérifier si la case est déjà occupée
                 Transition t = findTransition(row, col);
-                if (t == null) {
-                    System.err.println("Aucune transition trouvée pour " + row + "," + col);
-                    return;
-                }
                 env.apply(t);
 
+                // Mettre à jour l'affichage de la grille
                 updateGridFromState(env.getState(), cells);
             
+                // Vérifier si le jeu est terminé
                 if (env.isTerminal()) {
                     showResult(stage);
                 } else {
@@ -342,12 +371,14 @@ private void displayGame(Stage stage, Scene homeScene) {
 
     // Initialisation du jeu
     resetEnvironment(env,cells);
-    //updateGridFromState(env.getState(), cells);
 
 
-        // Bouton retour
+
+    // Bouton retour
     Button back = new Button("Retour");
     back.setOnAction(e -> launchTicTacToe(stage, homeScene));
+
+    // Bouton rejouer
     Button rejouer = new Button("Rejouer");
     rejouer.setOnAction(e -> {
         resetEnvironment(env, cells);
@@ -361,11 +392,11 @@ private void displayGame(Stage stage, Scene homeScene) {
 }
 
 
-// }
 
 
 
 
+// Réinitialiser l'environnement et la grille
 public void resetEnvironment(Environment env, Button[][] cells) {
     env.reset();
 
@@ -378,22 +409,22 @@ public void resetEnvironment(Environment env, Button[][] cells) {
     });
 }
 
+// Trouver la transition correspondant à la case cliquée
 private Transition findTransition(int row, int col) {
     return env.getActions().stream()
         .filter(t -> {
             if (!(t.getName().equals("place0") || t.getName().equals("place1"))) return false;
             String predicate = t.getParameterPredicate();
 
-            // Debug
-            System.out.println("Testing transition: " + t.getName() + " | " + predicate);
 
             int x = -1, y = -1;
             try {
+                // Extraire les coordonnées xx et yy de la chaîne predicate
                 for (String part : predicate.split("&")) {
                     part = part.trim();
-                    if (part.startsWith("xx=")) {  // Gestion de "xx=1" sans espace
+                    if (part.startsWith("xx=")) {  
                         x = Integer.parseInt(part.substring(3).trim());
-                    } else if (part.startsWith("xx =")) {  // Gestion de "xx = 1"
+                    } else if (part.startsWith("xx =")) {  
                         x = Integer.parseInt(part.substring(4).trim());
                     } else if (part.startsWith("yy=")) {
                         y = Integer.parseInt(part.substring(3).trim());
@@ -413,6 +444,7 @@ private Transition findTransition(int row, int col) {
         .orElse(null);
 }
 
+// Mettre à jour la grille à partir de l'état
 private void updateGridFromState(State s, Button[][] cells) {
     for (int i = 1; i <= 3; i++) {
         for (int j = 1; j <= 3; j++) {
@@ -425,7 +457,7 @@ private void updateGridFromState(State s, Button[][] cells) {
                 String display = switch (val) {
                     case "0" -> "X";
                     case "1" -> "O";
-                    default -> " "; // Gère EMPTY et valeurs inattendues
+                    default -> " "; // Gere les erreurs
                 };
                 Platform.runLater(() -> cells[row - 1][col - 1].setText(display));
             } catch (Exception e) {
@@ -435,7 +467,7 @@ private void updateGridFromState(State s, Button[][] cells) {
     }
 }
 
-
+// Afficher le résultat du jeu
 private void showResult(Stage stage) {
     String win0 = env.getState().eval("win(0)").toString();
     String win1 = env.getState().eval("win(1)").toString();
@@ -464,6 +496,7 @@ private void showResult(Stage stage) {
 
     private void launchYouTube(Stage stage, Scene homeScene) {
 
+        // Créer la scène pour l'application YouTube
         VBox youtubeRoot = new VBox(10);
         
         Label title = new Label("YouTube Runner - Videos");
@@ -472,6 +505,7 @@ private void showResult(Stage stage) {
         youtubeRoot.setAlignment(Pos.CENTER);
         Scene youtubeScene = new Scene(youtubeRoot, 800, 600);
 
+        // Créer les boutons pour chaque application
         Button convergenceButtonYtb = new Button("Convergence");
         Button iterationButtonYtb = new Button("Iteration");
         Button backButtonYtb = new Button("Retour");
@@ -483,16 +517,21 @@ private void showResult(Stage stage) {
         ////////////////////////////////////////////////////////////////////////////////////
 
         convergenceButtonYtb.setOnAction(e -> {
+            // Réinitialiser la scène
             youtubeRoot.getChildren().clear();
 
+            // Créer un titre pour la nouvelle scène
             Label title_iter_ytb = new Label("YouTube Runner - Videos");
             title_iter_ytb.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
 
+            // Créer les boutons pour chaque stratégie
             Button epsilonButtonYtb = new Button("Epsilon-Greedy");
             Button ucbButtonYtb = new Button("UCB");
             Button gradientButtonYtb = new Button("Gradient Bandit");
             Button backInnerYtb = new Button("Retour");
 
+
+            // Ajouter les actions pour chaque bouton
             epsilonButtonYtb.setOnAction(ev -> runAndPlotYoutube(new EpsilonGreedyConvergence(videos, alpha, 0.9, 0.15, ITERATIONS, convergence_point), youtubeRoot));
             ucbButtonYtb.setOnAction(ev -> runAndPlotYoutube(new UCBStrategyConvergence(videos, ITERATIONS, convergence_point), youtubeRoot));
             gradientButtonYtb.setOnAction(ev -> runAndPlotYoutube(new GradientBanditStrategyConvergence(videos, alpha, ITERATIONS, convergence_point), youtubeRoot));
@@ -512,12 +551,14 @@ private void showResult(Stage stage) {
             Label title_conv_ytb = new Label("YouTube Runner - Videos");
             title_conv_ytb.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
 
-
+            // Créer les boutons pour chaque stratégie
             Button epsilonButtonYtb = new Button("Epsilon-Greedy");
             Button ucbButtonYtb = new Button("UCB");
             Button gradientButtonYtb = new Button("Gradient Bandit");
             Button backInnerYtb = new Button("Retour");
 
+
+            // Ajouter les actions pour chaque bouton
             epsilonButtonYtb.setOnAction(ev -> runAndPlotYoutube(new EpsilonGreedyStrategy(videos, alpha, 0.15, 0.9), youtubeRoot));
             ucbButtonYtb.setOnAction(ev -> runAndPlotYoutube(new UCBStrategy(videos), youtubeRoot));
             gradientButtonYtb.setOnAction(ev -> runAndPlotYoutube(new GradientBanditStrategy(videos, alpha), youtubeRoot));
@@ -550,25 +591,29 @@ private void showResult(Stage stage) {
         Map<String, Integer> selectionCount = new HashMap<>();
         double totalReward = 0;
 
+        // Initialiser le compteur de sélections
         for (String video : videos) {
             selectionCount.put(video, 0);
         }
 
+        // Exécuter la stratégie
         for (int i = 0; i < ITERATIONS; i++) {
             currentIteration = i;
             String chosen = strategy.selectFilm();
             if (chosen == null) break;
 
+            // Simuler la récompense basée sur la durée de la vidéo     
             int reward = getDurationReward(chosen);
             strategy.update(chosen, reward);
             selectionCount.put(chosen, selectionCount.get(chosen) + 1);
             totalReward += reward;
             rewardsOverTime.put(i, totalReward / (i + 1));
         }
-
+        // Créer les graphiques
         LineChart<Number, Number> rewardChart = createChart(rewardsOverTime, strategy.getName());
         BarChart<String, Number> selectionChart = createBarChart(selectionCount, "Selections - " + strategy.getName());
 
+        // Supprimer les anciens graphiques et ajouter les nouveaux
         root.getChildren().removeIf(node -> node instanceof LineChart || node instanceof BarChart || node instanceof HBox);
         HBox charts = new HBox(10, rewardChart, selectionChart);
         charts.setAlignment(Pos.CENTER);
@@ -594,17 +639,19 @@ private void showResult(Stage stage) {
         for (String film : films) {
             selectionCount.put(film, 0);
         }
-
+        // Exécuter la stratégie
         for (int i = 0; i < ITERATIONS; i++) {
             String chosen = strategy.selectFilm();
             if (chosen == null) break;
+            // Simuler la récompense
+            // Ici, on suppose que les vidéos A et B rapportent 1, et C rapporte 0
             int reward = (chosen.equals("A") || chosen.equals("B")) ? 1 : 0;
             strategy.update(chosen, reward);
             selectionCount.put(chosen, selectionCount.get(chosen) + 1);
             totalReward += reward;
             rewardsOverTime.put(i, totalReward / (i + 1));
         }
-
+        // Créer les graphiques
         LineChart<Number, Number> rewardChart = createChart(rewardsOverTime, strategy.getName());
         BarChart<String, Number> selectionChart = createBarChart(selectionCount, "Selections - " + strategy.getName());
 
@@ -626,6 +673,9 @@ private void showResult(Stage stage) {
 
 
     private BarChart<String, Number> createBarChart(Map<String, Integer> data, String title) {
+        // Créer un BarChart avec des axes de type String et Number
+        // Utiliser CategoryAxis pour l'axe des catégories (vidéos)
+        // et NumberAxis pour l'axe des valeurs (sélections)
         CategoryAxis xAxis = new CategoryAxis();
         xAxis.setLabel("Video");
         NumberAxis yAxis = new NumberAxis();
@@ -656,6 +706,9 @@ private void showResult(Stage stage) {
 
 
     private LineChart<Number, Number> createChart(Map<Integer, Double> data, String title) {
+        // Créer un LineChart avec des axes de type Number
+        // Utiliser NumberAxis pour les deux axes
+        // (itérations et récompenses)
         NumberAxis xAxis = new NumberAxis();
         xAxis.setLabel("Iterations");
         NumberAxis yAxis = new NumberAxis();
@@ -683,6 +736,10 @@ private void showResult(Stage stage) {
 ////////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////////
 
+
+    // Simuler la récompense basée sur la durée de la vidéo
+    // Ici, on suppose que les vidéos Python, Voyage, Musique et Jeux rapportent des récompenses différentes
+    // selon la durée de la vidéo
     private int getDurationReward(String video) {
         if (currentIteration < 150) {
             if ("Python".equals(video)) {
@@ -708,7 +765,11 @@ private void showResult(Stage stage) {
         return 0;
     }
 
-
+////////////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////////////
+///                       ENVIRONMENT EXPLORATION                                 //
+////////////////////////////////////////////////////////////////////////////////////
+////////////////////////////////////////////////////////////////////////////////////
     public void exploreEnvironment(Environment env, int steps) {
         env.reset();
         Random rand = new Random();
@@ -718,6 +779,8 @@ private void showResult(Stage stage) {
             if (env.isTerminal()) {
                 env.reset();
             }
+            // Choisir une action aléatoire parmi celles disponibles
+            // et l'appliquer à l'environnement
             List<Transition> actions = env.getActions();
             if (actions.isEmpty()) break;
             Transition action = actions.get(rand.nextInt(actions.size()));
