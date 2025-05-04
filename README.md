@@ -1,8 +1,8 @@
-# 🎯 Java Reinforcement Learning Project
+# Java Reinforcement Learning Project
 
 Ce projet implémente plusieurs agents d’apprentissage par renforcement (Q-Learning, Value Iteration, Policy Iteration) appliqués à un environnement défini en Java, avec une interface JavaFX en option.
 
-## 📦 Prérequis
+## Prérequis
 
 ### Maven
 
@@ -14,7 +14,7 @@ sudo apt install maven -y
 
 # Lancement du projet
 
-## Un script exec est fourni pour compiler et exécuter automatiquement le projet.
+## Un script exec est fourni pour compiler et exécuter automatiquement le projet.
 
 chmod +x exec    # (à faire une seule fois pour rendre le script exécutable)
 
