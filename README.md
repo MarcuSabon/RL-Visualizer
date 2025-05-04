@@ -19,6 +19,7 @@ sudo apt install maven -y
 chmod +x exec    # (à faire une seule fois pour rendre le script exécutable)
 
 ./exec -t    # Lance en mode terminal 
+
 ./exec       # Lance avec l’interface graphique JavaFX (plus complete et interessante)
 
 La version interactive inclue, simple, youtube et tiktaktoe, il est possible d'executer a l'infini des apprentissages avec simple et youtube pour bien voir les differentes strategies et comment elles peuvent varier ou non. Pour tiktaktoe, l'entrainement prend un certain temps a faire surtout pour policy iteration, mais lorsqu'il est entrainé on peut jouer et rejouer contre le model a l'infini.
