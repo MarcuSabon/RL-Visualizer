@@ -1,19 +1,24 @@
-# Project
+# 🎯 Java Reinforcement Learning Project
 
-- First, clone this repository
+Ce projet implémente plusieurs agents d’apprentissage par renforcement (Q-Learning, Value Iteration, Policy Iteration) appliqués à un environnement défini en Java, avec une interface JavaFX en option.
 
-- Check if maven is installed : mvn -version
+## 📦 Prérequis
 
-- If maven is not installed, run sudo apt install maven -y
+### Maven
 
-## Run the Project
+Assure-toi que [Maven](https://maven.apache.org/) est installé :
 
-- In the same folder as pom.xml, run :
+mvn -version
 
-mvn clean
+sudo apt install maven -y
 
-mvn compile
+# Lancement du projet
 
-mvn exec:java
+## Un script exec est fourni pour compiler et exécuter automatiquement le projet.
 
-mvn javafx:run
+chmod +x exec    # (à faire une seule fois pour rendre le script exécutable)
+
+./exec -t    # Lance en mode terminal 
+./exec       # Lance avec l’interface graphique JavaFX (plus complete et interessante)
+
+La version interactive inclue, simple, youtube et tiktaktoe, il est possible d'executer a l'infini des apprentissages avec simple et youtube pour bien voir les differentes strategies et comment elles peuvent varier ou non. Pour tiktaktoe, l'entrainement prend un certain temps a faire surtout pour policy iteration, mais lorsqu'il est entrainé on peut jouer et rejouer contre le model a l'infini.
