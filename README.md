@@ -1,25 +1,48 @@
 # Java Reinforcement Learning Project
 
-Ce projet implémente plusieurs agents d’apprentissage par renforcement (Q-Learning, Value Iteration, Policy Iteration) appliqués à un environnement défini en Java, avec une interface JavaFX.
+This project implements several **Reinforcement Learning (RL) agents** (Q-Learning, Value Iteration, Policy Iteration) applied to a custom environment in Java, with an interactive JavaFX interface.
 
-## Prérequis
+## Prerequisites
 
 ### Maven
 
-Assure-toi que [Maven](https://maven.apache.org/) est installé :
+Make sure [Maven](https://maven.apache.org/) is installed:
 
+```bash
 mvn -version
+```
 
+To install Maven on Linux:
+
+```bash
 sudo apt install maven -y
+```
 
-# Lancement du projet
+## Running the project
 
-## Un script exec est fourni pour compiler et exécuter automatiquement le projet.
+A shell script `exec` is provided to automatically compile and run the project.
 
-chmod +x exec       # (à faire une seule fois pour rendre le script exécutable)
+1. Make the script executable (only once):
 
-./exec -t           # Lance en mode terminal 
+```bash
+chmod +x exec
+```
 
-./exec              # Lance avec l’interface graphique JavaFX (plus complete et interessante)
+2. Run in terminal mode:
 
-La version interactive inclue, simple, youtube et tiktaktoe, il est possible d'executer a l'infini des apprentissages avec simple et youtube pour bien voir les differentes strategies et comment elles peuvent varier ou non. Pour tiktaktoe, l'entrainement prend un certain temps a faire surtout pour policy iteration, mais lorsqu'il est entrainé on peut jouer et rejouer contre le model a l'infini.
+```bash
+./exec -t
+```
+
+3. Run with the JavaFX graphical interface:
+
+```bash
+./exec
+```
+
+## Project Description
+
+The interactive version includes **Simple Runner**, **YouTube Runner**, and **Tic-Tac-Toe**.
+
+* For Simple Runner and YouTube Runner, it is possible to run **continuous learning simulations** to observe how different strategies behave and compare their performance.
+* For Tic-Tac-Toe, training can take some time (especially for Policy Iteration), but once the model is trained, you can play and replay against it indefinitely.
